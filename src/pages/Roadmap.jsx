@@ -217,24 +217,27 @@ function JourneyView({ stages, header, actions, modalOpen }) {
       <div ref={containerRef} className="absolute inset-0" />
       <div ref={labelsRef} className="pointer-events-none absolute inset-0" role="group" aria-label="Planets" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 sm:p-6">
-        <div className="pointer-events-auto">{header}</div>
-      </div>
-
       {!stages.length && <div className="absolute inset-0 flex items-center justify-center p-4">{actions.empty}</div>}
 
-      {/* Detail panel (R-2) */}
-      <AnimatePresence mode="wait">
-        {stage && (
-          <motion.article
-            key={stage.id}
-            initial={{ opacity: 0, x: -24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 24 }}
-            transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-            className="glass absolute inset-x-3 bottom-24 max-h-[46%] overflow-y-auto rounded-3xl p-5 sm:inset-x-6 lg:inset-x-auto lg:bottom-auto lg:left-6 lg:top-1/2 lg:max-h-[70%] lg:w-[420px] lg:-translate-y-1/2 lg:p-7"
-            aria-live="polite"
-          >
+      {/* Left column: header (with the Journey / Timeline toggle) on top and the detail
+          panel below it. Being in one column, the panel can never cover the header;
+          long descriptions scroll inside the panel instead. On small screens the panel
+          sits at the bottom, above the stage navigator. */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 bottom-24 flex flex-col justify-between gap-3 sm:inset-x-6 sm:top-6 lg:bottom-6 lg:right-auto lg:w-[420px] lg:justify-start lg:gap-4">
+        <div className="pointer-events-auto shrink-0">{header}</div>
+
+        {/* Detail panel (R-2) */}
+        <AnimatePresence mode="wait">
+          {stage && (
+            <motion.article
+              key={stage.id}
+              initial={{ opacity: 0, x: -24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 24 }}
+              transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+              className="glass pointer-events-auto min-h-0 max-h-[46dvh] overflow-y-auto rounded-3xl p-5 lg:max-h-none lg:p-7"
+              aria-live="polite"
+            >
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={stage.status} />
               <span className="text-xs text-haze">
@@ -277,9 +280,10 @@ function JourneyView({ stages, header, actions, modalOpen }) {
                 <StageActions stage={stage} index={active} total={stages.length} {...actions} />
               </div>
             )}
-          </motion.article>
-        )}
-      </AnimatePresence>
+            </motion.article>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Bottom navigator */}
       {stages.length > 0 && (
