@@ -6,7 +6,7 @@ import { useToast } from '../store/ToastContext'
 import { usePageMeta } from '../lib/usePageMeta'
 
 export default function AdminLogin() {
-  const { isOwner, login } = useAuth()
+  const { isOwner, login, configured } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -79,15 +79,17 @@ export default function AdminLogin() {
               {error}
             </p>
           )}
-          <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+          <button type="submit" className="btn btn-primary w-full" disabled={busy || !configured}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </div>
 
-        <p className="mt-6 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3 text-xs leading-relaxed text-amber-100/80">
-          Front-end preview: the back end isn't connected yet, so any valid email and a 6+ character password will
-          sign you in, and edits are saved only in this browser.
-        </p>
+        {!configured && (
+          <p className="mt-6 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3 text-xs leading-relaxed text-amber-100/80">
+            Sign-in isn't set up on this site yet: the Supabase connection settings are missing.
+          </p>
+        )}
+        <p className="mt-6 text-xs text-haze">You'll be signed out automatically when you close the browser.</p>
       </motion.form>
     </div>
   )
