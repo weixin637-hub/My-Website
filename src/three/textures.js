@@ -70,9 +70,10 @@ export function makeNebulaTexture(colors, seed = 1, size = 512) {
 
 /**
  * Wrap-around (equirectangular) nebula + star speckle texture for the
- * "universe bubble" that surrounds each globe.
+ * "universe bubble" that surrounds each globe (and the projects sky).
+ * Pass speckles = 0 for clouds only.
  */
-export function makeBubbleTexture(colors, seed = 1, w = 1024, h = 512) {
+export function makeBubbleTexture(colors, seed = 1, w = 1024, h = 512, speckles = 900) {
   const rand = seeded(seed * 104729)
   const c = document.createElement('canvas')
   c.width = w
@@ -100,7 +101,7 @@ export function makeBubbleTexture(colors, seed = 1, w = 1024, h = 512) {
     blob(rand() * w, h * (0.25 + rand() * 0.5), h * (0.02 + rand() * 0.06), new THREE.Color(colors[i % colors.length]).lerp(new THREE.Color('#ffffff'), 0.3), 0.15 + rand() * 0.25)
   }
   // Star speckle
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < speckles; i++) {
     const a = 0.3 + rand() * 0.7
     ctx.fillStyle = `rgba(255,255,255,${a})`
     const s = rand() < 0.95 ? 1 : 2

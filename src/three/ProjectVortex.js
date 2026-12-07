@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitNodeScene } from './OrbitNodeScene'
 import { VORTEX_NODE_COLORS } from './palettes'
 import { gauss } from './random'
+import { NebulaSky, Starfield } from './starfield'
 import { strandVertex, strandFragment, pointVertex, pointFragment, rimVertex, rimFragment } from './shaders/vortex'
 
 /*
@@ -69,6 +70,24 @@ export class ProjectVortex extends OrbitNodeScene {
     this.buildStrands(this.mobile ? 520 : 1100, 48)
     this.buildCore(this.mobile ? 1800 : 3200)
     this.buildDust(this.mobile ? 700 : 1400)
+    // Background sky, so it isn't plain black: faint purple/blue nebula clouds
+    // on a huge sphere, with distant twinkling stars in front of them.
+    this.nebula = new NebulaSky({
+      radius: 160, // camera can be up to 34 from the centre; far plane is 200
+      colors: ['#5b2a9e', '#2b3f9e', '#9e2f86', '#1d2f7a'],
+      opacity: 1,
+      brightness: 2.4,
+      reducedMotion,
+    })
+    this.scene.add(this.nebula.mesh)
+    this.stars = new Starfield({
+      count: this.mobile ? 1400 : 3000,
+      radiusMin: 70,
+      radiusMax: 150, // inside the camera's far plane (200) even at max zoom-out
+      pixelRatio: this.pixelRatio,
+      reducedMotion,
+    })
+    this.scene.add(this.stars.points)
 
     // Intro: start deep among the strands, then pull out to reveal the hourglass.
     if (!reducedMotion) this.pulseStart = 0.4
@@ -300,6 +319,8 @@ export class ProjectVortex extends OrbitNodeScene {
     this.strandMat.uniforms.uTime.value = t
     this.coreMat.uniforms.uTime.value = t
     this.dustMat.uniforms.uTime.value = t
+    this.stars.update(dt, t)
+    this.nebula.update(dt)
 
     // Slow spin of the hourglass; the core keeps turning (paused while a project is open).
     this.strands.rotation.y += dt * 0.06 * this.speed
@@ -318,6 +339,8 @@ export class ProjectVortex extends OrbitNodeScene {
   }
 
   disposeScene() {
+    this.stars.dispose()
+    this.nebula.dispose()
     ;[this.strandGeo, this.coreGeo, this.gridGeo, this.rimGeo, this.dustGeo].forEach((g) => g.dispose())
     ;[this.strandMat, this.coreMat, this.gridMat, this.rimMat, this.dustMat, this.halo.material].forEach((m) => m.dispose())
   }
