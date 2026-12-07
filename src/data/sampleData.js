@@ -150,6 +150,40 @@ const stages = [
   },
 ]
 
+const projects = [
+  {
+    id: 'project_portfolio',
+    name: 'Personal Portfolio Website',
+    description:
+      'This website: a galaxy-themed personal profile built with React, Vite, Tailwind CSS and three.js, featuring a life roadmap of planets, a certificate galaxy and this projects vortex.',
+    link: 'https://github.com/weixin637-hub/My-Website',
+  },
+  {
+    id: 'project_sample_1',
+    name: 'Data Dashboard (sample)',
+    description: 'Sample entry. Describe a data analytics project: the question you answered, the data you used and what you found.',
+    link: '',
+  },
+  {
+    id: 'project_sample_2',
+    name: 'Machine Learning Model (sample)',
+    description: 'Sample entry. Describe a model you trained, how you evaluated it and what you learned along the way.',
+    link: '',
+  },
+  {
+    id: 'project_sample_3',
+    name: 'AI Chatbot (sample)',
+    description: 'Sample entry. Describe an AI-powered tool you built, who it helps and how it works.',
+    link: '',
+  },
+  {
+    id: 'project_sample_4',
+    name: 'School Group Project (sample)',
+    description: 'Sample entry. Describe a group project, your role in the team and the result.',
+    link: '',
+  },
+]
+
 export const SAMPLE_DATA = {
   version: 1,
   updatedAt: '2026-12-07T00:00:00.000Z',
@@ -167,4 +201,5 @@ export const SAMPLE_DATA = {
   },
   stages,
   certs,
+  projects,
 }

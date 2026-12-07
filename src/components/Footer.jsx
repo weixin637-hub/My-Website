@@ -15,6 +15,7 @@ export default function Footer() {
               ['/', 'Home'],
               ['/roadmap', 'Roadmap'],
               ['/certifications', 'Certifications'],
+              ['/projects', 'Projects'],
             ].map(([to, label]) => (
               <li key={to}>
                 <Link to={to} className="inline-flex min-h-11 items-center rounded-full px-3 hover:text-ink">
