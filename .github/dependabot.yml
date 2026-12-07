@@ -1,0 +1,19 @@
+# Dependabot keeps the site's npm packages up to date.
+# Security fixes arrive straight away (cooldown doesn't apply to them).
+# Ordinary version updates wait until a release is at least 7 days old, so a
+# hijacked package release is usually caught and pulled before it reaches here.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      # One pull request for all minor and patch updates, instead of one each.
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 5

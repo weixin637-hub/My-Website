@@ -19,6 +19,9 @@ const MESSAGES = {
   notConfirmed: "This account hasn't been confirmed yet. Confirm it in Supabase (Authentication → Users).",
   wrongLogin: 'Incorrect email or password.',
   signInFailed: 'Sign-in failed. Please try again.',
+  wrongCode: "That code didn't work. Enter the newest 6-digit code from your authenticator app.",
+  codeExpired: 'That code expired. Enter the newest one from your authenticator app.',
+  twoStepUnavailable: 'Two-step login is switched off for this project. Turn on "Authenticator app (TOTP)" in Supabase (Authentication → Multi-Factor).',
 }
 
 /** Postgres error codes (https://www.postgresql.org/docs/current/errcodes-appendix.html). */
@@ -78,5 +81,8 @@ export function friendlyAuthError(error) {
     return MESSAGES.tooManyAttempts
   if (error.code === 'email_not_confirmed') return MESSAGES.notConfirmed
   if (error.code === 'invalid_credentials') return MESSAGES.wrongLogin
+  if (error.code === 'mfa_verification_failed' || error.code === 'mfa_verification_rejected') return MESSAGES.wrongCode
+  if (error.code === 'mfa_challenge_expired') return MESSAGES.codeExpired
+  if (error.code === 'mfa_totp_enroll_not_enabled' || error.code === 'mfa_totp_verify_not_enabled') return MESSAGES.twoStepUnavailable
   return MESSAGES.signInFailed
 }
