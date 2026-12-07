@@ -165,3 +165,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Local Claude Code settings (per machine, not part of the site)
+.claude/

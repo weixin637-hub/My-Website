@@ -1,12 +1,12 @@
-import { useState } from 'react'
 import Modal from '../Modal'
 import ImagePicker from '../ImagePicker'
 import RichTextEditor from '../RichTextEditor'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useToast } from '../../store/ToastContext'
-import { STATUS_LABEL, textLength } from '../../lib/format'
+import { STATUS_LABEL, textLength } from '../../utils/format'
 import { STAGE_STATUS, STAGE_STATUSES } from '../../types'
-import { LIMITS, MESSAGES } from '../../lib/validation'
+import { LIMITS, MESSAGES } from '../../utils/validation'
+import { useDialogForm } from '../../hooks/useDialogForm'
 
 const EMPTY = {
   label: '',
@@ -25,21 +25,9 @@ const EMPTY = {
 export default function StageForm({ open, onClose, stage, onSaved }) {
   const { addStage, updateStage } = useSiteData()
   const toast = useToast()
-  const [form, setForm] = useState(EMPTY)
-  const [errors, setErrors] = useState({})
-  const [saving, setSaving] = useState(false)
-  const [openedFor, setOpenedFor] = useState(undefined)
-
-  const key = open ? stage?.id || 'new' : undefined
-  if (key !== openedFor) {
-    setOpenedFor(key)
-    if (open) {
-      setForm(stage ? { ...EMPTY, ...stage } : EMPTY)
-      setErrors({})
-    }
-  }
-
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const { form, set, errors, setErrors, saving, setSaving } = useDialogForm(open, stage?.id || 'new', () =>
+    stage ? { ...EMPTY, ...stage } : EMPTY,
+  )
 
   const submit = async (e) => {
     e.preventDefault()

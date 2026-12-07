@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 import { OrbitNodeScene } from './OrbitNodeScene'
+import { VORTEX_NODE_COLORS } from './palettes'
+import { gauss } from './random'
+import { strandVertex, strandFragment, pointVertex, pointFragment, rimVertex, rimFragment } from './shaders/vortex'
 
 /*
  * Projects page scene (inspired by the reference video): an hourglass of
@@ -18,88 +21,6 @@ const CORE_R = 2.2 // orange ball radius
 
 const HOME_CAMERA = new THREE.Vector3(0, 1.6, 16)
 const INTRO_CAMERA = new THREE.Vector3(0.6, 0.8, 4.2)
-const NODE_COLORS = ['#bff4ff', '#ffffff', '#ffd6f5', '#d4ffd0', '#fff1b8']
-
-const strandVertex = /* glsl */ `
-uniform float uTime;
-attribute float aT;
-attribute float aPhase;
-attribute vec3 aColor;
-varying float vT;
-varying float vPhase;
-varying vec3 vColor;
-varying float vFade;
-void main() {
-  vT = aT;
-  vPhase = aPhase;
-  vColor = aColor;
-  float y = abs(position.y) / ${HALF_H.toFixed(1)};
-  // Fade out at the open ends, brighten towards the waist.
-  vFade = (1.0 - smoothstep(0.7, 1.0, y)) * (0.55 + 0.45 * (1.0 - y));
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`
-
-const strandFragment = /* glsl */ `
-uniform float uTime;
-uniform float uFlow;
-varying float vT;
-varying float vPhase;
-varying vec3 vColor;
-varying float vFade;
-void main() {
-  // Streaks of light travelling along each strand.
-  float streak = pow(fract(vT * 3.0 - uTime * uFlow + vPhase), 14.0);
-  float a = (0.16 + streak * 0.95) * vFade;
-  gl_FragColor = vec4(vColor * a, 1.0);
-}
-`
-
-const pointVertex = /* glsl */ `
-uniform float uSize;
-uniform float uTime;
-attribute float aRand;
-varying float vTw;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * mv;
-  vTw = 0.55 + 0.45 * sin(uTime * (1.2 + aRand * 2.5) + aRand * 30.0);
-  gl_PointSize = uSize * (0.5 + aRand) / -mv.z;
-}
-`
-const pointFragment = /* glsl */ `
-uniform vec3 uColor;
-uniform float uOpacity;
-varying float vTw;
-void main() {
-  float d = distance(gl_PointCoord, vec2(0.5));
-  float a = pow(1.0 - clamp(d * 2.0, 0.0, 1.0), 2.2);
-  gl_FragColor = vec4(uColor * a * vTw * uOpacity, 1.0);
-}
-`
-
-const rimVertex = /* glsl */ `
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalize(normalMatrix * normal);
-  vV = -mv.xyz;
-  gl_Position = projectionMatrix * mv;
-}
-`
-const rimFragment = /* glsl */ `
-uniform vec3 uColor;
-uniform float uStrength;
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0);
-  gl_FragColor = vec4(uColor * f * uStrength, 1.0);
-}
-`
-
-const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5
 
 function fibonacciSphere(n, radius, jitter = 0) {
   const pts = []
@@ -210,7 +131,7 @@ export class ProjectVortex extends OrbitNodeScene {
     this.strandGeo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1))
     this.strandGeo.setAttribute('aColor', new THREE.BufferAttribute(col, 3))
     this.strandMat = new THREE.ShaderMaterial({
-      vertexShader: strandVertex,
+      vertexShader: strandVertex(HALF_H),
       fragmentShader: strandFragment,
       uniforms: { uTime: { value: 0 }, uFlow: { value: 0.22 } },
       transparent: true,
@@ -359,7 +280,7 @@ export class ProjectVortex extends OrbitNodeScene {
     this.setNodes(projects, (project, i, all) => ({
       id: project.id,
       position: all.length === 1 ? new THREE.Vector3() : spots[i],
-      color: NODE_COLORS[i % NODE_COLORS.length],
+      color: VORTEX_NODE_COLORS[i % VORTEX_NODE_COLORS.length],
       title: project.name,
       ariaLabel: `Open project: ${project.name}`,
     }))

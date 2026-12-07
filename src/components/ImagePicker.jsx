@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
-import { ACCEPTED_IMAGE_TYPES, processImage, validateImageFile } from '../lib/image'
-import { LIMITS } from '../lib/validation'
+import { ACCEPTED_IMAGE_TYPES, processImage, validateImageFile } from '../utils/image'
+import { LIMITS } from '../utils/validation'
 import { IconImage, IconTrash } from './Icons'
 
 /**

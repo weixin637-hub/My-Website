@@ -1,29 +1,18 @@
-import { useState } from 'react'
 import Modal from '../Modal'
 import ImagePicker from '../ImagePicker'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useToast } from '../../store/ToastContext'
-import { LIMITS, MESSAGES, isOptionalEmail, isOptionalHttpUrl } from '../../lib/validation'
+import { LIMITS, MESSAGES, isOptionalEmail, isOptionalHttpUrl } from '../../utils/validation'
+import { useDialogForm } from '../../hooks/useDialogForm'
 
 export default function ProfileForm({ open, onClose }) {
   const { data, updateProfile } = useSiteData()
   const toast = useToast()
-  const [form, setForm] = useState(null)
-  const [errors, setErrors] = useState({})
-  const [saving, setSaving] = useState(false)
-
-  // Reset the form each time the dialog opens.
-  const [wasOpen, setWasOpen] = useState(false)
-  if (open && !wasOpen) {
-    setWasOpen(true)
-    setForm({ ...data.profile, links: { ...data.profile.links } })
-    setErrors({})
-  } else if (!open && wasOpen) {
-    setWasOpen(false)
-  }
+  const { form, setForm, set: setField, errors, setErrors, saving, setSaving } = useDialogForm(open, 'profile', () =>
+    data?.profile ? { ...data.profile, links: { ...data.profile.links } } : null,
+  )
 
   if (!form) return null
-  const setField = (k, v) => setForm((f) => ({ ...f, [k]: v }))
   const setLink = (k, v) => setForm((f) => ({ ...f, links: { ...f.links, [k]: v } }))
 
   const submit = async (e) => {

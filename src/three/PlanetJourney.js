@@ -3,15 +3,15 @@ import { makeBubbleTexture, makeFlareTexture, makeGlowTexture, makeNebulaTexture
 import { STAGE_STATUS } from '../types'
 import { createPlanetLabel } from './labels'
 import { JourneyInput } from './JourneyInput'
+import { GLOBE_THEMES } from './palettes'
 import {
-  GLOBE_THEMES,
   bubbleFragment,
   bubbleVertex,
   globeFragment,
   globeVertex,
   glitterFragment,
   glitterVertex,
-} from './globeShaders'
+} from './shaders/globe'
 
 const SPACING = 19
 const BUBBLE_RADIUS = 8.6

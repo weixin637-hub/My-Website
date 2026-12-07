@@ -36,10 +36,6 @@ export function plural(n, one, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`
 }
 
-export function uid(prefix = 'id') {
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
-}
-
 /** Plain-text length of an HTML string (for rich-text character limits). */
 export function textLength(html) {
   if (!html) return 0
@@ -54,6 +50,3 @@ export const STATUS_LABEL = {
   current: 'Current',
   future: 'Future goal',
 }
-
-/** Accent colours used for planets / nodes, picked by index. */
-export const PALETTE = ['#8b5cf6', '#38bdf8', '#f472b6', '#f59e0b', '#34d399', '#c084fc', '#fb7185', '#60a5fa']

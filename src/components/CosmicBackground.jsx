@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { hasWebGL, prefersReducedMotion } from '../lib/webgl'
+import { hasWebGL, prefersReducedMotion } from '../utils/webgl'
 import Starfield from './Starfield'
 
 /**

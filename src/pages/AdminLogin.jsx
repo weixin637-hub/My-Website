@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '../store/AuthContext'
 import { useToast } from '../store/ToastContext'
-import { usePageMeta } from '../lib/usePageMeta'
+import { usePageMeta } from '../hooks/usePageMeta'
 
 export default function AdminLogin() {
   const { isOwner, login, configured } = useAuth()

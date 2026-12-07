@@ -1,9 +1,11 @@
+import { GLOW_DOT } from './chunks'
+
 // Shaders for the organic, glittering "globe" planets on the roadmap.
 // The surface is a noise-displaced sphere that slowly morphs, shaded with an
 // iridescent deep/mid/hot palette, a fresnel rim and twinkling glitter.
 
 // Simplex 3D noise: Ian McEwan / Ashima Arts (MIT licence).
-export const SIMPLEX = /* glsl */ `
+const SIMPLEX = /* glsl */ `
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
@@ -172,10 +174,9 @@ export const glitterFragment = /* glsl */ `
 uniform vec3 uTint;
 uniform float uOpacity;
 varying float vTwinkle;
+${GLOW_DOT}
 void main() {
-  float d = distance(gl_PointCoord, vec2(0.5));
-  float a = pow(1.0 - clamp(d * 2.0, 0.0, 1.0), 2.5);
-  gl_FragColor = vec4(uTint * a * vTwinkle * uOpacity, 1.0);
+  gl_FragColor = vec4(uTint * glowDot(2.5) * vTwinkle * uOpacity, 1.0);
   #include <colorspace_fragment>
 }
 `
@@ -213,13 +214,3 @@ void main() {
   #include <colorspace_fragment>
 }
 `
-
-/** Colour themes per stage (deep, mid, hot), inspired by the reference globes. */
-export const GLOBE_THEMES = [
-  { deep: '#0c2f7a', mid: '#3cc8e8', hot: '#ff9466' },
-  { deep: '#2a1470', mid: '#8b7bff', hot: '#ff79d2' },
-  { deep: '#0b4e5c', mid: '#55e6cb', hot: '#ffcf70' },
-  { deep: '#4a1048', mid: '#ff6fae', hot: '#ffc08a' },
-  { deep: '#132a72', mid: '#6aa6ff', hot: '#f3a0ff' },
-  { deep: '#1d3d6b', mid: '#7fd7ff', hot: '#ffb86b' },
-]

@@ -1,4 +1,4 @@
-import { STATUS_LABEL } from '../../lib/format'
+import { STATUS_LABEL } from '../../utils/format'
 import { STAGE_STATUS } from '../../types'
 
 /** Coloured pill showing a stage's status (current one gently pulses). */

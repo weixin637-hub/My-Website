@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSiteData } from '../store/SiteDataContext'
 import { useAuth } from '../store/AuthContext'
-import { useToast } from '../store/ToastContext'
-import { plural } from '../lib/format'
-import { sortByDate } from '../lib/siteRules'
-import { hasWebGL } from '../lib/webgl'
-import { usePageMeta } from '../lib/usePageMeta'
+import { plural } from '../utils/format'
+import { sortByDate } from '../utils/siteRules'
+import { hasWebGL } from '../utils/webgl'
+import { usePageMeta } from '../hooks/usePageMeta'
 import { CertGalaxy } from '../three/CertGalaxy'
 import OrbitSceneView from '../components/scene/OrbitSceneView'
 import EmptyState from '../components/ui/EmptyState'
@@ -14,6 +13,7 @@ import CertToolbar from '../components/certifications/CertToolbar'
 import CertCard from '../components/certifications/CertCard'
 import CertLightbox from '../components/certifications/CertLightbox'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { useConfirmDelete } from '../hooks/useConfirmDelete'
 import CertForm from '../components/forms/CertForm'
 import Footer from '../components/Footer'
 import { IconGalaxy } from '../components/Icons'
@@ -21,7 +21,6 @@ import { IconGalaxy } from '../components/Icons'
 export default function Certifications() {
   const { data, deleteCert } = useSiteData()
   const { editing } = useAuth()
-  const toast = useToast()
   const [params, setParams] = useSearchParams()
   const webgl = useMemo(() => hasWebGL(), [])
   const view = !webgl ? 'grid' : params.get('view') === 'grid' ? 'grid' : 'galaxy'
@@ -31,7 +30,9 @@ export default function Certifications() {
   const [issuer, setIssuer] = useState('all')
   const [openId, setOpenId] = useState(null)
   const [form, setForm] = useState({ open: false, cert: null })
-  const [toDelete, setToDelete] = useState(null)
+  const { target: toDelete, ask: setToDelete, dialog: deleteDialog } = useConfirmDelete(deleteCert, 'Certificate deleted.', (cert) =>
+    setOpenId((id) => (id === cert.id ? null : id)),
+  )
 
   usePageMeta('Certifications', 'A galaxy of the certificates Wei Xin has earned: drag, zoom and click a star to explore.')
 
@@ -50,12 +51,6 @@ export default function Certifications() {
   const openEdit = (cert) => setForm({ open: true, cert })
 
   // Errors are shown inside the confirm dialog, which stays open so you can retry.
-  const confirmDelete = async () => {
-    await deleteCert(toDelete.id)
-    toast.success('Certificate deleted.')
-    if (openId === toDelete.id) setOpenId(null)
-  }
-
   const empty =
     data.certs.length === 0 ? (
       <EmptyState
@@ -149,9 +144,7 @@ export default function Certifications() {
 
       <CertForm open={form.open} cert={form.cert} onClose={() => setForm({ open: false, cert: null })} />
       <ConfirmDialog
-        open={!!toDelete}
-        onClose={() => setToDelete(null)}
-        onConfirm={confirmDelete}
+        {...deleteDialog}
         title="Delete certificate?"
         message={toDelete ? `"${toDelete.name}" will be removed from your galaxy. This can't be undone.` : ''}
       />

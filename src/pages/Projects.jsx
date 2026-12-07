@@ -3,10 +3,9 @@ import { useSearchParams } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { useSiteData } from '../store/SiteDataContext'
 import { useAuth } from '../store/AuthContext'
-import { useToast } from '../store/ToastContext'
-import { plural } from '../lib/format'
-import { hasWebGL } from '../lib/webgl'
-import { usePageMeta } from '../lib/usePageMeta'
+import { plural } from '../utils/format'
+import { hasWebGL } from '../utils/webgl'
+import { usePageMeta } from '../hooks/usePageMeta'
 import { ProjectVortex } from '../three/ProjectVortex'
 import OrbitSceneView from '../components/scene/OrbitSceneView'
 import ViewToggle from '../components/ui/ViewToggle'
@@ -16,6 +15,7 @@ import ProjectCard from '../components/projects/ProjectCard'
 import ProjectDetails from '../components/projects/ProjectDetails'
 import Modal from '../components/Modal'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { useConfirmDelete } from '../hooks/useConfirmDelete'
 import ProjectForm from '../components/forms/ProjectForm'
 import Footer from '../components/Footer'
 import { IconList, IconPlanet, IconPlus } from '../components/Icons'
@@ -28,7 +28,6 @@ const VIEW_OPTIONS = [
 export default function Projects() {
   const { data, deleteProject } = useSiteData()
   const { editing } = useAuth()
-  const toast = useToast()
   const [params, setParams] = useSearchParams()
   const webgl = useMemo(() => hasWebGL(), [])
   const view = !webgl ? 'list' : params.get('view') === 'list' ? 'list' : 'vortex'
@@ -36,7 +35,7 @@ export default function Projects() {
 
   const [openId, setOpenId] = useState(null)
   const [form, setForm] = useState({ open: false, project: null })
-  const [toDelete, setToDelete] = useState(null)
+  const { target: toDelete, ask: setToDelete, dialog: deleteDialog } = useConfirmDelete(deleteProject, 'Project deleted.')
 
   usePageMeta('Projects', 'Projects Wei Xin has built, glowing inside a vortex of light: drag, zoom and click a node to explore.')
 
@@ -56,11 +55,6 @@ export default function Projects() {
   }
 
   // Errors are shown inside the confirm dialog, which stays open so you can retry.
-  const confirmDelete = async () => {
-    await deleteProject(toDelete.id)
-    toast.success('Project deleted.')
-  }
-
   const empty =
     projects.length === 0 ? (
       <EmptyState
@@ -160,9 +154,7 @@ export default function Projects() {
 
       <ProjectForm open={form.open} project={form.project} onClose={() => setForm({ open: false, project: null })} />
       <ConfirmDialog
-        open={!!toDelete}
-        onClose={() => setToDelete(null)}
-        onConfirm={confirmDelete}
+        {...deleteDialog}
         title="Delete project?"
         message={toDelete ? `"${toDelete.name}" will be removed from your projects. This can't be undone.` : ''}
       />

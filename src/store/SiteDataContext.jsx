@@ -1,9 +1,9 @@
 // @ts-check
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { isSupabaseConfigured } from '../lib/supabase'
-import { loadCachedContent, saveCachedContent } from '../lib/contentCache'
-import * as api from '../lib/siteApi'
-import { chronologicalIndex, insertAt, moveItem, nextPosition } from '../lib/siteRules'
+import { isSupabaseConfigured } from '../services/supabase'
+import { loadCachedContent, saveCachedContent } from '../services/contentCache'
+import * as api from '../services/siteApi'
+import { chronologicalIndex, insertAt, moveItem, nextPosition } from '../utils/siteRules'
 
 /** @typedef {import('../types').SiteContent} SiteContent */
 /** @typedef {import('../types').SiteStatus} SiteStatus */

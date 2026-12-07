@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router-dom'
 import { useSiteData } from '../store/SiteDataContext'
 import { useAuth } from '../store/AuthContext'
 import { useToast } from '../store/ToastContext'
-import { plural } from '../lib/format'
-import { hasWebGL } from '../lib/webgl'
-import { usePageMeta } from '../lib/usePageMeta'
+import { plural } from '../utils/format'
+import { hasWebGL } from '../utils/webgl'
+import { usePageMeta } from '../hooks/usePageMeta'
 import StageForm from '../components/forms/StageForm'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { useConfirmDelete } from '../hooks/useConfirmDelete'
 import ViewToggle from '../components/ui/ViewToggle'
 import EmptyState from '../components/ui/EmptyState'
 import JourneyView from '../components/roadmap/JourneyView'
@@ -29,7 +30,7 @@ export default function Roadmap() {
   const setView = (v) => setParams(v === 'journey' ? {} : { view: v }, { replace: true })
 
   const [form, setForm] = useState({ open: false, stage: null })
-  const [toDelete, setToDelete] = useState(null)
+  const { target: toDelete, ask: setToDelete, dialog: deleteDialog } = useConfirmDelete(deleteStage, 'Stage deleted.')
   usePageMeta('Life Roadmap', "Travel planet by planet through Wei Xin's education journey, from primary school to future goals.")
 
   const stages = data.stages
@@ -43,11 +44,6 @@ export default function Roadmap() {
   }
 
   // Errors are shown inside the confirm dialog, which stays open so you can retry.
-  const confirmDelete = async () => {
-    await deleteStage(toDelete.id)
-    toast.success('Stage deleted.')
-  }
-
   const openAdd = () => setForm({ open: true, stage: null })
   const actions = {
     editing,
@@ -99,9 +95,7 @@ export default function Roadmap() {
       )}
       <StageForm open={form.open} stage={form.stage} onClose={() => setForm({ open: false, stage: null })} />
       <ConfirmDialog
-        open={!!toDelete}
-        onClose={() => setToDelete(null)}
-        onConfirm={confirmDelete}
+        {...deleteDialog}
         title="Delete stage?"
         message={toDelete ? `"${toDelete.label}" (${toDelete.school}) will be removed from your roadmap. This can't be undone.` : ''}
       />

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useAuth } from '../../store/AuthContext'
-import { formatMonth } from '../../lib/format'
+import { formatMonth } from '../../utils/format'
 import { IconEdit, IconTrash } from '../Icons'
 
 /** One certificate in the Grid view (with Edit/Delete for the owner). */

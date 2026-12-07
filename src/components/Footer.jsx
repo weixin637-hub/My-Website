@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useSiteData } from '../store/SiteDataContext'
+import { PAGE_LINKS } from '../data/pages'
 
 export default function Footer() {
   const { data } = useSiteData()
@@ -11,12 +12,7 @@ export default function Footer() {
         </p>
         <nav aria-label="Footer">
           <ul className="flex gap-1">
-            {[
-              ['/', 'Home'],
-              ['/roadmap', 'Roadmap'],
-              ['/certifications', 'Certifications'],
-              ['/projects', 'Projects'],
-            ].map(([to, label]) => (
+            {PAGE_LINKS.map(({ to, label }) => (
               <li key={to}>
                 <Link to={to} className="inline-flex min-h-11 items-center rounded-full px-3 hover:text-ink">
                   {label}

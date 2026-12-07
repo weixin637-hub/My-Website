@@ -22,3 +22,9 @@ export const supabase =
       },
     })
   : null
+
+/** The Supabase client, or a clear error if the connection settings are missing. */
+export function db() {
+  if (!supabase) throw new Error("The site isn't connected to its database (Supabase settings are missing).")
+  return supabase
+}

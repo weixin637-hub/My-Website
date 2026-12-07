@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import Modal from '../Modal'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useToast } from '../../store/ToastContext'
-import { LIMITS, MESSAGES, isOptionalHttpUrl } from '../../lib/validation'
+import { LIMITS, MESSAGES, isOptionalHttpUrl } from '../../utils/validation'
+import { useDialogForm } from '../../hooks/useDialogForm'
 
 const EMPTY = { name: '', description: '', link: '' }
 
@@ -10,21 +10,9 @@ const EMPTY = { name: '', description: '', link: '' }
 export default function ProjectForm({ open, onClose, project }) {
   const { addProject, updateProject } = useSiteData()
   const toast = useToast()
-  const [form, setForm] = useState(EMPTY)
-  const [errors, setErrors] = useState({})
-  const [saving, setSaving] = useState(false)
-  const [openedFor, setOpenedFor] = useState(undefined)
-
-  const key = open ? project?.id || 'new' : undefined
-  if (key !== openedFor) {
-    setOpenedFor(key)
-    if (open) {
-      setForm(project ? { ...EMPTY, ...project } : EMPTY)
-      setErrors({})
-    }
-  }
-
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const { form, set, errors, setErrors, saving, setSaving } = useDialogForm(open, project?.id || 'new', () =>
+    project ? { ...EMPTY, ...project } : EMPTY,
+  )
 
   const submit = async (e) => {
     e.preventDefault()

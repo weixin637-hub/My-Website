@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { isSupabaseConfigured, supabase } from '../lib/supabase'
-import { MESSAGES, isEmail } from '../lib/validation'
+import { isSupabaseConfigured, supabase } from '../services/supabase'
+import { friendlyAuthError } from '../services/errors'
+import { MESSAGES, isEmail } from '../utils/validation'
 
 // Owner sign-in via Supabase Auth (email + password). Public sign-ups are
 // switched off in Supabase, so the only account that can sign in is the owner.
@@ -8,18 +9,6 @@ import { MESSAGES, isEmail } from '../lib/validation'
 // is what actually stops anyone else from changing content.
 
 const AuthContext = createContext(null)
-
-function friendlyError(error) {
-  // Keep the real cause in the console; the user sees a plain-language message.
-  console.error('[auth]', error)
-  if (!error) return 'Something went wrong. Please try again.'
-  if (error.status === 429) return 'Too many attempts. Please wait a minute and try again.'
-  if (error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message))
-    return "This account hasn't been confirmed yet. Confirm it in Supabase (Authentication → Users)."
-  if (error.status === 400 || /invalid login credentials/i.test(error.message)) return 'Incorrect email or password.'
-  if (/fetch|network/i.test(error.message)) return 'Could not reach the server. Check your connection and try again.'
-  return 'Sign-in failed. Please try again.'
-}
 
 /**
  * Ask the database whether the signed-in account is the site owner, using the
@@ -45,8 +34,6 @@ export function AuthProvider({ children }) {
   const [ownerId, setOwnerId] = useState(null)
 
   useEffect(() => {
-    // Remove the old placeholder-login flag from earlier front-end-only versions.
-    sessionStorage.removeItem('weixin-owner-session')
     if (!supabase) return undefined
 
     let alive = true
@@ -95,7 +82,7 @@ export function AuthProvider({ children }) {
     if (!isEmail(email)) throw new Error(MESSAGES.email)
     if (!password) throw new Error('Enter your password.')
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) throw new Error(friendlyError(error))
+    if (error) throw new Error(friendlyAuthError(error))
     // Only the owner account may use edit mode; anyone else is signed straight out again.
     if (!(await checkIsOwner())) {
       await supabase.auth.signOut().catch((e) => console.error('[auth] Sign-out after failed owner check failed:', e))

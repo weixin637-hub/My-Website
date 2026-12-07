@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { makeGlowTexture } from './textures'
 import { OrbitNodeScene } from './OrbitNodeScene'
+import { CERT_NODE_COLORS } from './palettes'
+import { pointVertex, roundFragment, squareFragment } from './shaders/galaxy'
 
 const PARAMS = {
   radius: 7,
@@ -11,37 +13,6 @@ const PARAMS = {
   insideColor: '#ffbe73',
   outsideColor: '#c0307a',
 }
-
-const NODE_COLORS = ['#ffd6a5', '#ffb3e6', '#c8b6ff', '#a5f3fc', '#fde68a', '#fbcfe8']
-
-const pointVertex = /* glsl */ `
-  uniform float uSize;
-  attribute float aScale;
-  attribute vec3 aColor;
-  varying vec3 vColor;
-  void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = uSize * aScale / -mv.z;
-    vColor = aColor;
-  }
-`
-const roundFragment = /* glsl */ `
-  varying vec3 vColor;
-  void main() {
-    float d = distance(gl_PointCoord, vec2(0.5));
-    float strength = pow(1.0 - clamp(d * 2.0, 0.0, 1.0), 3.0);
-    gl_FragColor = vec4(vColor * strength, 1.0);
-  }
-`
-const squareFragment = /* glsl */ `
-  varying vec3 vColor;
-  void main() {
-    vec2 q = abs(gl_PointCoord - 0.5);
-    float edge = 1.0 - smoothstep(0.38, 0.5, max(q.x, q.y));
-    gl_FragColor = vec4(vColor * edge * 0.75, 1.0);
-  }
-`
 
 function pointsMaterial(size, fragmentShader) {
   return new THREE.ShaderMaterial({
@@ -171,7 +142,7 @@ export class CertGalaxy extends OrbitNodeScene {
       return {
         id: cert.id,
         position: new THREE.Vector3(Math.cos(angle) * r, 0.12 + (i % 2) * 0.1, Math.sin(angle) * r),
-        color: NODE_COLORS[i % NODE_COLORS.length],
+        color: CERT_NODE_COLORS[i % CERT_NODE_COLORS.length],
         title: cert.name,
         subtitle: cert.issuer,
         ariaLabel: `Open certificate: ${cert.name}`,

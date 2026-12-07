@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { prefersReducedMotion } from '../../lib/webgl'
+import { prefersReducedMotion } from '../../utils/webgl'
 import { IconMinus, IconPlus, IconReset } from '../Icons'
 
 /**

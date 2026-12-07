@@ -1,5 +1,5 @@
 import { useAuth } from '../../store/AuthContext'
-import { formatMonth } from '../../lib/format'
+import { formatMonth } from '../../utils/format'
 import Modal from '../Modal'
 import { IconEdit, IconExternal, IconTrash } from '../Icons'
 

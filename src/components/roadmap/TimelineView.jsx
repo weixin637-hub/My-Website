@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { PALETTE, formatPeriod } from '../../lib/format'
+import { formatPeriod } from '../../utils/format'
+import { stageColor } from '../../three/palettes'
 import { STAGE_STATUS } from '../../types'
-import { sanitizeHtml } from '../../lib/sanitize'
+import { sanitizeHtml } from '../../utils/sanitize'
 import Footer from '../Footer'
 import StatusBadge from './StatusBadge'
 import StageActions from './StageActions'
@@ -13,7 +14,7 @@ import StageActions from './StageActions'
 
 function TimelineItem({ stage, index, total, actions }) {
   const [open, setOpen] = useState(false)
-  const color = PALETTE[index % PALETTE.length]
+  const color = stageColor(index)
   const isFuture = stage.status === STAGE_STATUS.FUTURE
   const isCurrent = stage.status === STAGE_STATUS.CURRENT
   return (

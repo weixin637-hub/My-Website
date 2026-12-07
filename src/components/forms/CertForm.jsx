@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import Modal from '../Modal'
 import ImagePicker from '../ImagePicker'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useToast } from '../../store/ToastContext'
-import { LIMITS, MESSAGES, isOptionalHttpUrl } from '../../lib/validation'
+import { LIMITS, MESSAGES, isOptionalHttpUrl } from '../../utils/validation'
+import { useDialogForm } from '../../hooks/useDialogForm'
 
 const EMPTY = { name: '', image: null, imageAlt: '', issuer: '', date: '', link: '', description: '' }
 
@@ -11,22 +11,9 @@ const EMPTY = { name: '', image: null, imageAlt: '', issuer: '', date: '', link:
 export default function CertForm({ open, onClose, cert }) {
   const { addCert, updateCert } = useSiteData()
   const toast = useToast()
-  const [form, setForm] = useState(EMPTY)
-  const [errors, setErrors] = useState({})
-  const [saving, setSaving] = useState(false)
-  const [openedFor, setOpenedFor] = useState(undefined)
-
-  // Reset whenever the dialog opens (for a new or different certificate).
-  const key = open ? cert?.id || 'new' : undefined
-  if (key !== openedFor) {
-    setOpenedFor(key)
-    if (open) {
-      setForm(cert ? { ...EMPTY, ...cert } : EMPTY)
-      setErrors({})
-    }
-  }
-
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const { form, set, errors, setErrors, saving, setSaving } = useDialogForm(open, cert?.id || 'new', () =>
+    cert ? { ...EMPTY, ...cert } : EMPTY,
+  )
 
   const submit = async (e) => {
     e.preventDefault()

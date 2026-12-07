@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { sanitizeHtml } from '../lib/sanitize'
+import { sanitizeHtml } from '../utils/sanitize'
 import { IconBold, IconItalic, IconLink, IconList } from './Icons'
 
 /**

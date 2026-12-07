@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { GLOBE_THEMES } from '../../three/globeShaders'
+import { stageColor } from '../../three/palettes'
 
 /** Stage background that "melts" into the page (R-4), cross-fading between stages. */
 export default function StageBackdrop({ stage, index }) {
-  const color = GLOBE_THEMES[index % GLOBE_THEMES.length].mid
+  const color = stageColor(index)
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
       <AnimatePresence>
