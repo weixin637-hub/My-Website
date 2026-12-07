@@ -15,3 +15,7 @@
   --color-accent-glow: #a78bfa;
   --color-ember: #ffb36b;
 }
+
+/* short: = a phone held sideways (wide but very short). Keep in step with
+   SHORT_LANDSCAPE_QUERY in src/utils/screen.js. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));

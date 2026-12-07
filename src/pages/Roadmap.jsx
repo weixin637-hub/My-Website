@@ -61,21 +61,32 @@ export default function Roadmap() {
     ),
   }
 
+  const journey = view === 'journey'
+  // In the journey view on a phone held sideways (short:), the header shrinks to
+  // a one-line pill so the stage details and the planet get the room.
   const header = (
-    <div className={view === 'journey' ? 'glass max-w-md rounded-3xl p-4 sm:p-5' : ''}>
-      <p className="eyebrow">Life roadmap</p>
+    <div
+      className={
+        journey
+          ? 'glass max-w-md rounded-3xl p-4 sm:p-5 short:flex short:max-w-none short:items-center short:gap-2 short:rounded-full short:py-1 short:pl-4 short:pr-1'
+          : ''
+      }
+    >
+      <p className={`eyebrow ${journey ? 'short:hidden' : ''}`}>Life roadmap</p>
       <h1
         className={`text-gradient mt-2 font-display font-semibold ${
-          view === 'journey' ? 'text-2xl sm:text-3xl' : 'text-4xl sm:text-5xl'
+          journey ? 'text-2xl sm:text-3xl short:mt-0 short:truncate short:text-sm' : 'text-4xl sm:text-5xl'
         }`}
       >
         My journey so far
       </h1>
-      <p className="mt-1 text-sm text-mist">{plural(stages.length, 'stage')} · past, present and future</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {webgl && <ViewToggle options={VIEW_OPTIONS} value={view} onChange={setView} />}
+      <p className={`mt-1 text-sm text-mist ${journey ? 'short:hidden' : ''}`}>
+        {plural(stages.length, 'stage')} · past, present and future
+      </p>
+      <div className={`mt-3 flex flex-wrap items-center gap-2 ${journey ? 'short:ml-auto short:mt-0 short:flex-nowrap' : ''}`}>
+        {webgl && <ViewToggle options={VIEW_OPTIONS} value={view} onChange={setView} compact={journey} />}
         {editing && stages.length > 0 && (
-          <button type="button" className="btn btn-primary btn-sm min-h-11" onClick={openAdd}>
+          <button type="button" className={`btn btn-primary btn-sm min-h-11 ${journey ? 'short:min-h-8' : ''}`} onClick={openAdd}>
             <IconPlus className="h-4 w-4" />
             Add stage
           </button>

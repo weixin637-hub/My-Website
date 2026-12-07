@@ -67,6 +67,26 @@ export default function Projects() {
       />
     ) : null
 
+  const headerControls = (
+    <>
+      {webgl && (
+        <ViewToggle
+          options={VIEW_OPTIONS}
+          value={view}
+          onChange={setView}
+          activeClassName="bg-amber-400/25 text-ink"
+          compact={view === 'vortex'}
+        />
+      )}
+      {editing && projects.length > 0 && (
+        <button type="button" className="btn btn-primary btn-sm min-h-11" onClick={openAdd}>
+          <IconPlus className="h-4 w-4" />
+          Add project
+        </button>
+      )}
+    </>
+  )
+
   const header = (
     <>
       <p className="eyebrow !text-amber-200">Projects</p>
@@ -81,21 +101,7 @@ export default function Projects() {
         {plural(projects.length, 'project')}
       </p>
       <div className={`flex flex-wrap items-center gap-2 ${view === 'vortex' ? 'mt-2.5 lg:mt-4' : 'mt-4'}`}>
-        {webgl && (
-          <ViewToggle
-            options={VIEW_OPTIONS}
-            value={view}
-            onChange={setView}
-            activeClassName="bg-amber-400/25 text-ink"
-            compact={view === 'vortex'}
-          />
-        )}
-        {editing && projects.length > 0 && (
-          <button type="button" className="btn btn-primary btn-sm min-h-11" onClick={openAdd}>
-            <IconPlus className="h-4 w-4" />
-            Add project
-          </button>
-        )}
+        {headerControls}
       </div>
     </>
   )
@@ -116,6 +122,11 @@ export default function Projects() {
           mobileHint="Drag · Pinch · Tap a node"
           hintClassName="border-amber-200/15 bg-black/60"
           header={header}
+          compact={{
+            title: 'Projects',
+            summary: plural(projects.length, 'project'),
+            controls: <div className="flex flex-wrap items-center gap-2">{headerControls}</div>,
+          }}
           empty={empty}
         >
           <AnimatePresence mode="wait">

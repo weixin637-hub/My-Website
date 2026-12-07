@@ -84,6 +84,11 @@ export default function Certifications() {
           hint="Drag to orbit · Scroll to zoom · Right-drag to pan · Click a star to open it"
           mobileHint="Drag · Pinch · Tap a star"
           empty={empty}
+          compact={{
+            title: 'Certifications',
+            summary: plural(data.certs.length, 'certification'),
+            controls: <CertToolbar {...toolbarProps} compact />,
+          }}
           header={
             <>
               <p className="eyebrow">Certifications</p>

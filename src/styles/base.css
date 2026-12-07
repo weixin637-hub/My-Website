@@ -3,6 +3,12 @@
   color-scheme: dark;
   --nav-h: 4.5rem;
 }
+/* Slimmer menu on a phone held sideways, where height is scarce. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --nav-h: 3.25rem;
+  }
+}
 
 html {
   /* No background here on purpose: the body's background then paints the whole
