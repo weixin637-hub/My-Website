@@ -1,0 +1,39 @@
+import { useEffect, useRef, useState } from 'react'
+import { hasWebGL, prefersReducedMotion } from '../lib/webgl'
+import Starfield from './Starfield'
+
+/**
+ * Fixed full-screen background for the Home page: the scroll-driven cosmic
+ * particle morph. three.js is loaded on demand so the Home page's first paint
+ * stays light; the plain starfield shows until it's ready (or if WebGL is missing).
+ */
+export default function CosmicBackground() {
+  const ref = useRef(null)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    if (!hasWebGL()) return
+    let scene = null
+    let cancelled = false
+    import('../three/CosmicMorph').then(({ CosmicMorph }) => {
+      if (cancelled || !ref.current) return
+      scene = new CosmicMorph(ref.current, { reducedMotion: prefersReducedMotion() })
+      setReady(true)
+    })
+    return () => {
+      cancelled = true
+      scene?.dispose()
+    }
+  }, [])
+
+  return (
+    <>
+      {!ready && <Starfield />}
+      <div
+        ref={ref}
+        className={`pointer-events-none fixed inset-0 -z-10 transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`}
+        aria-hidden="true"
+      />
+    </>
+  )
+}
