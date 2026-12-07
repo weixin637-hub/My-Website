@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { makeGlowTexture } from './textures'
 import { gauss, randRange as rand } from './random'
 import { vertexShader, fragmentShader } from './shaders/cosmic'
-import { isSmallScreen } from '../utils/screen'
+import { isShortLandscape } from '../utils/screen'
 
 /*
  * Home page background: a cosmic particle system that morphs between three
@@ -117,11 +117,10 @@ export class CosmicMorph {
 
     const w = window.innerWidth
     const h = window.innerHeight
-    // Phones keep the lighter settings in landscape too (wide but short screen).
-    const mobile = isSmallScreen(w, h)
-    this.baseSize = (mobile ? 46 : 38) * this.pixelRatio
+    const mobile = w < 768
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+    this.baseSize = (mobile ? 46 : 38) * this.pixelRatio
     this.renderer.setPixelRatio(this.pixelRatio)
     this.renderer.setSize(w, h)
     this.renderer.setClearColor(SHAPE_TINTS[0].clear, 1)
@@ -196,16 +195,19 @@ export class CosmicMorph {
       const w2 = window.innerWidth
       const h2 = window.innerHeight
       this.camera.aspect = w2 / h2
+      // A phone held sideways is wide but very short, so the form is drawn small
+      // while each particle keeps its pixel size: they pile up and the additive
+      // glow turns white. There, move the camera closer so the form fills the
+      // screen, and use smaller particles so it doesn't blow out.
+      // Portrait phones, tablets and desktop are unaffected.
+      const landscapePhone = isShortLandscape()
       // Pull back a little on portrait screens so the whole form fits.
-      this.camera.position.set(0, 2.6, w2 / h2 < 0.8 ? 12 : 8.6)
+      const distance = landscapePhone ? 6.4 : w2 / h2 < 0.8 ? 12 : 8.6
+      this.camera.position.set(0, 2.6, distance)
       this.camera.lookAt(0, 0, 0)
       this.camera.updateProjectionMatrix()
       this.renderer.setSize(w2, h2)
-      // Particles are drawn in screen pixels, but the shape shrinks with the
-      // screen height. Shrink the particles with it on short screens (e.g. a
-      // phone turned sideways), or they pile up and the additive glow turns white.
-      const heightScale = Math.min(1, Math.max(0.4, h2 / 700))
-      this.mat.uniforms.uSize.value = this.baseSize * heightScale
+      this.mat.uniforms.uSize.value = this.baseSize * (landscapePhone ? 0.58 : 1)
     }
     window.addEventListener('resize', this.onResize)
     this.onResize()
