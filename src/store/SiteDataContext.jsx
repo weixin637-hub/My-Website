@@ -1,109 +1,146 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { get, set } from 'idb-keyval'
 import { SAMPLE_DATA } from '../data/sampleData'
-import { uid } from '../lib/format'
+import { isSupabaseConfigured } from '../lib/supabase'
+import * as api from '../lib/siteApi'
 
-// Front-end-only persistence: content lives in this browser's IndexedDB.
-// When the back end is planned, swap load()/save() for API calls.
-const STORAGE_KEY = 'weixin-site-data-v1'
-
-async function load() {
-  try {
-    const stored = await get(STORAGE_KEY)
-    // Sections added after content was first saved (e.g. projects) fall back to the samples.
-    if (stored && stored.version === SAMPLE_DATA.version) return { ...SAMPLE_DATA, ...stored }
-  } catch {
-    /* IndexedDB unavailable (e.g. private mode): fall back to sample data */
-  }
-  return SAMPLE_DATA
-}
-
-async function save(data) {
-  await set(STORAGE_KEY, data)
-}
+// Site content now lives in Supabase (one shared copy for every visitor).
+// status: 'loading' -> 'ready', or 'fallback' when the database can't be reached
+// (then the built-in sample content is shown and editing is paused).
 
 const SiteDataContext = createContext(null)
 
+const OFFLINE = "Can't save right now: the site couldn't reach the database. Reload and try again."
+
 export function SiteDataProvider({ children }) {
-  const [data, setData] = useState(SAMPLE_DATA)
-  const [ready, setReady] = useState(false)
+  const [data, setData] = useState(null)
+  const [status, setStatus] = useState('loading')
   const dataRef = useRef(data)
   dataRef.current = data
+  const statusRef = useRef(status)
+  statusRef.current = status
 
-  useEffect(() => {
-    let alive = true
-    load().then((d) => {
-      if (alive) {
-        setData(d)
-        setReady(true)
-      }
-    })
-    return () => {
-      alive = false
+  const reload = useCallback(async () => {
+    if (!isSupabaseConfigured) {
+      setData(SAMPLE_DATA)
+      setStatus('fallback')
+      return
+    }
+    try {
+      const fresh = await api.loadSite()
+      setData(fresh)
+      setStatus('ready')
+    } catch (err) {
+      console.error('Loading site content failed:', err)
+      setData((d) => d ?? SAMPLE_DATA)
+      setStatus('fallback')
     }
   }, [])
 
-  /** Apply an update, persist it, and roll back if saving fails. */
-  const commit = useCallback(async (updater) => {
-    const prev = dataRef.current
-    const next = { ...updater(prev), updatedAt: new Date().toISOString() }
-    setData(next)
-    dataRef.current = next
+  useEffect(() => {
+    reload()
+    // Clean up the browser-only storage used before the back end existed.
     try {
-      await save(next)
-    } catch (err) {
-      setData(prev)
-      dataRef.current = prev
-      throw new Error(
-        err?.name === 'QuotaExceededError'
-          ? 'Not enough browser storage. Try a smaller image.'
-          : 'Could not save your changes. Please try again.',
-      )
+      indexedDB.deleteDatabase('keyval-store')
+    } catch {
+      /* not available: nothing to clean */
     }
+  }, [reload])
+
+  /** Run a write against the database, then apply the result locally. */
+  const write = useCallback(async (fn) => {
+    if (statusRef.current !== 'ready') throw new Error(OFFLINE)
+    const apply = await fn(dataRef.current)
+    setData((d) => ({ ...apply(d), updatedAt: new Date().toISOString() }))
   }, [])
 
   const actions = useMemo(
     () => ({
-      updateProfile: (patch) => commit((d) => ({ ...d, profile: { ...d.profile, ...patch } })),
+      reload,
+
+      updateProfile: (patch) =>
+        write(async (d) => {
+          const { profile } = await api.saveProfile(d.profile, patch)
+          return (cur) => ({ ...cur, profile })
+        }),
 
       addStage: (stage) =>
-        commit((d) => {
-          const newStage = { ...stage, id: uid('stage') }
-          // Insert in chronological position; owner can reorder afterwards (R-7).
-          const idx = d.stages.findIndex((s) => (s.start || '9999') > (newStage.start || '9999'))
-          const stages = [...d.stages]
-          stages.splice(idx === -1 ? stages.length : idx, 0, newStage)
-          return { ...d, stages }
+        write(async (d) => {
+          // Insert in chronological position; the owner can reorder afterwards (R-7).
+          let idx = d.stages.findIndex((s) => (s.start || '9999') > (stage.start || '9999'))
+          if (idx === -1) idx = d.stages.length
+          const created = await api.createStage(stage, idx)
+          const ordered = [...d.stages]
+          ordered.splice(idx, 0, created)
+          const stages = await api.saveStageOrder(ordered)
+          return (cur) => ({ ...cur, stages })
         }),
       updateStage: (id, patch) =>
-        commit((d) => ({ ...d, stages: d.stages.map((s) => (s.id === id ? { ...s, ...patch } : s)) })),
-      deleteStage: (id) => commit((d) => ({ ...d, stages: d.stages.filter((s) => s.id !== id) })),
+        write(async (d) => {
+          const saved = await api.saveStage(
+            d.stages.find((s) => s.id === id),
+            patch,
+          )
+          return (cur) => ({ ...cur, stages: cur.stages.map((s) => (s.id === id ? saved : s)) })
+        }),
+      deleteStage: (id) =>
+        write(async (d) => {
+          await api.deleteStageRow(d.stages.find((s) => s.id === id))
+          return (cur) => ({ ...cur, stages: cur.stages.filter((s) => s.id !== id) })
+        }),
       moveStage: (id, dir) =>
-        commit((d) => {
-          const stages = [...d.stages]
-          const i = stages.findIndex((s) => s.id === id)
+        write(async (d) => {
+          const ordered = [...d.stages]
+          const i = ordered.findIndex((s) => s.id === id)
           const j = i + dir
-          if (i < 0 || j < 0 || j >= stages.length) return d
-          ;[stages[i], stages[j]] = [stages[j], stages[i]]
-          return { ...d, stages }
+          if (i < 0 || j < 0 || j >= ordered.length) return (cur) => cur
+          ;[ordered[i], ordered[j]] = [ordered[j], ordered[i]]
+          const stages = await api.saveStageOrder(ordered)
+          return (cur) => ({ ...cur, stages })
         }),
 
-      addCert: (cert) => commit((d) => ({ ...d, certs: [{ ...cert, id: uid('cert') }, ...d.certs] })),
+      addCert: (cert) =>
+        write(async () => {
+          const created = await api.createCert(cert)
+          return (cur) => ({ ...cur, certs: [created, ...cur.certs] })
+        }),
       updateCert: (id, patch) =>
-        commit((d) => ({ ...d, certs: d.certs.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
-      deleteCert: (id) => commit((d) => ({ ...d, certs: d.certs.filter((c) => c.id !== id) })),
+        write(async (d) => {
+          const saved = await api.saveCert(
+            d.certs.find((c) => c.id === id),
+            patch,
+          )
+          return (cur) => ({ ...cur, certs: cur.certs.map((c) => (c.id === id ? saved : c)) })
+        }),
+      deleteCert: (id) =>
+        write(async (d) => {
+          await api.deleteCertRow(d.certs.find((c) => c.id === id))
+          return (cur) => ({ ...cur, certs: cur.certs.filter((c) => c.id !== id) })
+        }),
 
-      addProject: (project) => commit((d) => ({ ...d, projects: [...d.projects, { ...project, id: uid('project') }] })),
+      addProject: (project) =>
+        write(async (d) => {
+          const position = d.projects.reduce((m, p) => Math.max(m, p.position ?? 0), -1) + 1
+          const created = await api.createProject(project, position)
+          return (cur) => ({ ...cur, projects: [...cur.projects, created] })
+        }),
       updateProject: (id, patch) =>
-        commit((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
-      deleteProject: (id) => commit((d) => ({ ...d, projects: d.projects.filter((p) => p.id !== id) })),
-
-      resetToSample: () => commit(() => SAMPLE_DATA),
+        write(async () => {
+          const saved = await api.saveProject(id, patch)
+          return (cur) => ({ ...cur, projects: cur.projects.map((p) => (p.id === id ? saved : p)) })
+        }),
+      deleteProject: (id) =>
+        write(async () => {
+          await api.deleteProjectRow(id)
+          return (cur) => ({ ...cur, projects: cur.projects.filter((p) => p.id !== id) })
+        }),
     }),
-    [commit],
+    [reload, write],
   )
 
-  const value = useMemo(() => ({ data, ready, ...actions }), [data, ready, actions])
+  const value = useMemo(
+    () => ({ data, status, ready: status !== 'loading', offline: status === 'fallback', ...actions }),
+    [data, status, actions],
+  )
   return <SiteDataContext.Provider value={value}>{children}</SiteDataContext.Provider>
 }
 
