@@ -66,15 +66,18 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
     <section className="relative h-[calc(100dvh-var(--nav-h))] overflow-hidden" aria-label="Life roadmap journey">
       <StageBackdrop stage={stage} index={active} />
       <div ref={containerRef} className="absolute inset-0" />
-      <div ref={labelsRef} className="pointer-events-none absolute inset-0" role="group" aria-label="Planets" />
+      {/* Planet name labels are hidden on a phone held sideways: the details panel shows the same name. */}
+      <div ref={labelsRef} className="pointer-events-none absolute inset-0 short:hidden" role="group" aria-label="Planets" />
 
       {!stages.length && <div className="absolute inset-0 flex items-center justify-center p-4">{actions.empty}</div>}
 
       {/* Left column: header (with the Journey / Timeline toggle) on top and the detail
           panel below it. Being in one column, the panel can never cover the header;
           long descriptions scroll inside the panel instead. On small screens the panel
-          sits at the bottom, above the stage navigator. */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 bottom-24 flex flex-col justify-between gap-3 sm:inset-x-6 sm:top-6 lg:bottom-6 lg:right-auto lg:w-[420px] lg:justify-start lg:gap-4">
+          sits at the bottom, above the stage navigator. On a phone held sideways (short:)
+          the column moves to the left at full height, like on desktop, and the planet
+          is shifted right to make room (see PlanetJourney.resize). */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 bottom-24 flex flex-col justify-between gap-3 sm:inset-x-6 sm:top-6 lg:bottom-6 lg:right-auto lg:w-[420px] lg:justify-start lg:gap-4 short:bottom-2 short:left-3 short:right-auto short:top-2 short:w-[min(46%,380px)] short:justify-start short:gap-2">
         <div className="pointer-events-auto shrink-0">{header}</div>
 
         {/* Detail panel (R-2) */}
@@ -86,7 +89,7 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 24 }}
               transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-              className="glass pointer-events-auto min-h-0 max-h-[46dvh] overflow-y-auto rounded-3xl p-5 lg:max-h-none lg:p-7"
+              className="glass pointer-events-auto min-h-0 max-h-[46dvh] overflow-y-auto rounded-3xl p-5 lg:max-h-none lg:p-7 short:max-h-none short:flex-1 short:rounded-2xl short:p-4"
               aria-live="polite"
             >
             <div className="flex flex-wrap items-center gap-2">
@@ -95,8 +98,8 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
                 Stage {active + 1} of {stages.length}
               </span>
             </div>
-            <p className="eyebrow mt-4">{stage.label}</p>
-            <h2 className="mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">{stage.school}</h2>
+            <p className="eyebrow mt-4 short:mt-2">{stage.label}</p>
+            <h2 className="mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl short:mt-1 short:text-xl">{stage.school}</h2>
             <p className="mt-1 text-sm text-haze">{formatPeriod(stage)}</p>
 
             <AnimatePresence initial={false}>
@@ -118,7 +121,7 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
 
             <button
               type="button"
-              className="btn btn-ghost btn-sm mt-5"
+              className="btn btn-ghost btn-sm mt-5 short:mt-3"
               onClick={() => setExpanded((e) => !e)}
               aria-expanded={expanded}
             >
@@ -139,7 +142,7 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
       {/* Bottom navigator */}
       {stages.length > 0 && (
         <nav
-          className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3 px-3 sm:bottom-6"
+          className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3 px-3 sm:bottom-6 short:bottom-2 short:left-[calc(min(46%,380px)+0.75rem)]"
           aria-label="Roadmap stages"
         >
           <button type="button" className="icon-btn glass" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Previous stage">
@@ -194,7 +197,7 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
         </p>
       )}
       {stages.length > 0 && (
-        <p className="pointer-events-none absolute right-3 top-[calc(50%-1rem)] rounded-full border border-accent-soft/15 bg-space-950/60 px-3 py-1.5 text-[11px] text-mist backdrop-blur lg:hidden">
+        <p className="pointer-events-none absolute right-3 top-[calc(50%-1rem)] rounded-full border border-accent-soft/15 bg-space-950/60 px-3 py-1.5 text-[11px] text-mist backdrop-blur lg:hidden short:top-2">
           Swipe to travel · Pinch to zoom
         </p>
       )}

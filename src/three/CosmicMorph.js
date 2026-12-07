@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { makeGlowTexture } from './textures'
 import { gauss, randRange as rand } from './random'
 import { vertexShader, fragmentShader } from './shaders/cosmic'
+import { isSmallScreen } from '../utils/screen'
 
 /*
  * Home page background: a cosmic particle system that morphs between three
@@ -116,7 +117,9 @@ export class CosmicMorph {
 
     const w = window.innerWidth
     const h = window.innerHeight
-    const mobile = w < 768
+    // Phones keep the lighter settings in landscape too (wide but short screen).
+    const mobile = isSmallScreen(w, h)
+    this.baseSize = (mobile ? 46 : 38) * this.pixelRatio
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
     this.renderer.setPixelRatio(this.pixelRatio)
@@ -148,7 +151,7 @@ export class CosmicMorph {
       uniforms: {
         uProgress: { value: 0 },
         uTime: { value: 0 },
-        uSize: { value: (mobile ? 46 : 38) * this.pixelRatio },
+        uSize: { value: this.baseSize },
       },
       transparent: true,
       depthWrite: false,
@@ -198,6 +201,11 @@ export class CosmicMorph {
       this.camera.lookAt(0, 0, 0)
       this.camera.updateProjectionMatrix()
       this.renderer.setSize(w2, h2)
+      // Particles are drawn in screen pixels, but the shape shrinks with the
+      // screen height. Shrink the particles with it on short screens (e.g. a
+      // phone turned sideways), or they pile up and the additive glow turns white.
+      const heightScale = Math.min(1, Math.max(0.4, h2 / 700))
+      this.mat.uniforms.uSize.value = this.baseSize * heightScale
     }
     window.addEventListener('resize', this.onResize)
     this.onResize()

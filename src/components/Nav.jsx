@@ -41,7 +41,7 @@ export default function Nav() {
   useEffect(() => setOpen(false), [location.pathname])
 
   const linkClass = ({ isActive }) =>
-    `relative rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+    `relative rounded-full px-4 py-2 text-sm font-medium transition-colors short:py-1.5 ${
       isActive ? 'bg-accent/20 text-ink shadow-[inset_0_0_0_1px_rgb(185_161_255/0.35)]' : 'text-mist hover:text-ink'
     }`
 
@@ -49,12 +49,12 @@ export default function Nav() {
     <header className="sticky top-0 z-50 h-[var(--nav-h)] border-b border-white/5 bg-space-950/70 backdrop-blur-xl">
       <nav className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6" aria-label="Main">
         <Link to="/" className="group flex min-w-0 items-center gap-3 rounded-xl">
-          <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-accent-soft/30 shadow-[0_0_20px_-4px_rgb(139_92_246/0.8)]">
+          <span className="relative h-10 w-10 shrink-0 overflow-hidden short:h-8 short:w-8 rounded-xl border border-accent-soft/30 shadow-[0_0_20px_-4px_rgb(139_92_246/0.8)]">
             <img src={data.profile.avatar || DEFAULT_AVATAR} alt="" className="h-full w-full object-cover" />
           </span>
           <span className="min-w-0">
             <span className="block font-display text-base font-semibold leading-tight text-ink">{data.profile.name}</span>
-            <span className="hidden truncate text-xs text-haze sm:block lg:max-w-[340px]">{data.profile.tagline}</span>
+            <span className="hidden truncate text-xs text-haze sm:block short:hidden lg:max-w-[340px]">{data.profile.tagline}</span>
           </span>
         </Link>
 

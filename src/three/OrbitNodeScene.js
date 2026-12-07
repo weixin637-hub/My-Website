@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { makeGlowTexture } from './textures'
 import { createNodeLabel } from './labels'
+import { isSmallScreen } from '../utils/screen'
 
 /**
  * Shared base for the orbit-style 3D pages (certificate galaxy, projects vortex).
@@ -83,7 +84,7 @@ export class OrbitNodeScene {
 
     const w = container.clientWidth
     const h = container.clientHeight
-    this.mobile = w < 768
+    this.mobile = isSmallScreen() // phones, in portrait or landscape
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
 
     this.renderer = new THREE.WebGLRenderer({ antialias, powerPreference: 'high-performance' })

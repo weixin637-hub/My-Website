@@ -3,6 +3,7 @@ import { makeBubbleTexture, makeFlareTexture, makeGlowTexture, makeNebulaTexture
 import { STAGE_STATUS } from '../types'
 import { createPlanetLabel } from './labels'
 import { JourneyInput } from './JourneyInput'
+import { isShortLandscape, isSmallScreen } from '../utils/screen'
 import { GLOBE_THEMES } from './palettes'
 import {
   bubbleFragment,
@@ -45,7 +46,7 @@ export class PlanetJourney {
     this.clock = new THREE.Clock()
     this.tmp = new THREE.Vector3()
     this.disposables = []
-    this.mobile = container.clientWidth < 768
+    this.mobile = isSmallScreen() // phones, in portrait or landscape
 
     const w = container.clientWidth
     const h = container.clientHeight
@@ -446,6 +447,14 @@ export class PlanetJourney {
     const h = this.container.clientHeight
     if (!w || !h) return
     this.camera.aspect = w / h
+    if (isShortLandscape()) {
+      // Phone held sideways: the stage details sit in a panel on the left
+      // (see JourneyView), so centre the planet in the space to its right.
+      const panel = Math.min(w * 0.46, 380) + 12
+      this.camera.setViewOffset(w, h, -panel / 2, 0, w, h)
+    } else {
+      this.camera.clearViewOffset()
+    }
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
   }
