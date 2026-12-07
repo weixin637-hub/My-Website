@@ -1,0 +1,36 @@
+// Vercel Serverless Function: GET /api/keepalive
+//
+// Called once a day by Vercel Cron (see "crons" in vercel.json) so the
+// Supabase free-tier project never sits idle long enough to be paused
+// (Supabase pauses free projects after 7 days without activity).
+//
+// It performs one tiny, read-only query (the profile row's id) using the same
+// public URL + publishable key as the website. It cannot change any data.
+//
+// Optional: if a CRON_SECRET environment variable is set in Vercel, only
+// requests carrying it (Vercel Cron sends it automatically) are accepted.
+
+export default async function handler(req, res) {
+  const secret = process.env.CRON_SECRET
+  if (secret && req.headers.authorization !== `Bearer ${secret}`) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' })
+  }
+
+  const url = process.env.VITE_SUPABASE_URL
+  const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  if (!url || !key) {
+    return res.status(500).json({ ok: false, error: 'Supabase environment variables are not set' })
+  }
+
+  try {
+    const r = await fetch(`${url}/rest/v1/profile?select=id&limit=1`, {
+      headers: { apikey: key },
+    })
+    if (!r.ok) {
+      return res.status(502).json({ ok: false, error: `Supabase responded with ${r.status}` })
+    }
+    return res.status(200).json({ ok: true, pingedAt: new Date().toISOString() })
+  } catch {
+    return res.status(502).json({ ok: false, error: 'Could not reach Supabase' })
+  }
+}
