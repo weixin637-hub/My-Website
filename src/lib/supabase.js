@@ -11,6 +11,12 @@ export const isSupabaseConfigured = Boolean(url && publishableKey)
 
 export const supabase = isSupabaseConfigured
   ? createClient(url, publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        // Owner chose "sign out when the browser closes": keep the session in
+        // sessionStorage (cleared when the tab/browser closes) instead of localStorage.
+        storage: typeof window !== 'undefined' ? window.sessionStorage : undefined,
+      },
     })
   : null
