@@ -1,3 +1,4 @@
+// @ts-check
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
@@ -52,6 +53,7 @@ export async function processImage(file, { maxSize = 2000, square = false, quali
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error("This browser can't process images. Please try a different browser.")
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
 

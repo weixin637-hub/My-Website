@@ -1,3 +1,4 @@
+// @ts-check
 import { createClient } from '@supabase/supabase-js'
 
 // Public connection settings (safe in front-end code: Row Level Security on the
@@ -9,8 +10,9 @@ const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
 export const isSupabaseConfigured = Boolean(url && publishableKey)
 
-export const supabase = isSupabaseConfigured
-  ? createClient(url, publishableKey, {
+export const supabase =
+  url && publishableKey
+    ? createClient(url, publishableKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,

@@ -5,6 +5,7 @@ import { SiteDataProvider, useSiteData } from './store/SiteDataContext'
 import { AuthProvider } from './store/AuthContext'
 import { ToastProvider } from './store/ToastContext'
 import Nav from './components/Nav'
+import ErrorBoundary from './components/ErrorBoundary'
 import Starfield from './components/Starfield'
 import Home from './pages/Home'
 import AdminLogin from './pages/AdminLogin'
@@ -30,7 +31,7 @@ function PageLoader({ fullScreen = false }) {
   )
 }
 
-/** Small notice when the database couldn't be reached and sample content is shown. */
+/** Small notice when the database couldn't be reached and the last saved copy is shown. */
 function OfflineNotice() {
   const { offline, reload } = useSiteData()
   const [hidden, setHidden] = useState(false)
@@ -41,7 +42,9 @@ function OfflineNotice() {
       className="glass-strong fixed bottom-4 left-1/2 z-[60] flex w-[min(92vw,560px)] -translate-x-1/2 items-center gap-3 rounded-2xl border-amber-300/30 px-4 py-3 text-sm text-amber-100"
     >
       <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-300" aria-hidden="true" />
-      <span className="flex-1">Couldn't load the latest content, so a preview is shown. Editing is paused.</span>
+      <span className="flex-1">
+        Couldn't load the latest content, so the last saved copy is shown. Editing is paused.
+      </span>
       <button type="button" className="btn btn-ghost btn-sm" onClick={reload}>
         Retry
       </button>
@@ -52,17 +55,50 @@ function OfflineNotice() {
   )
 }
 
+/** Shown when the content couldn't be loaded and this browser has no saved copy. */
+function LoadError() {
+  const { reload } = useSiteData()
+  const [busy, setBusy] = useState(false)
+  const retry = async () => {
+    setBusy(true)
+    await reload()
+    setBusy(false)
+  }
+  return (
+    <div className="flex h-dvh items-center justify-center px-4" role="alert">
+      <div className="glass max-w-md rounded-[2rem] p-8 text-center">
+        <p className="eyebrow">Temporarily unavailable</p>
+        <h1 className="mt-3 font-display text-2xl font-semibold text-ink">The site's content couldn't be loaded</h1>
+        <p className="mt-3 text-mist">This is usually a short connection problem. Please try again in a moment.</p>
+        <button type="button" className="btn btn-primary mt-6" onClick={retry} disabled={busy}>
+          {busy ? 'Trying again…' : 'Try again'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function Shell() {
-  const { ready } = useSiteData()
+  const { status } = useSiteData()
   // Home draws its own animated cosmic background.
-  const isHome = useLocation().pathname === '/'
+  const { pathname } = useLocation()
+  const isHome = pathname === '/'
 
   // Short loading glow until the real content arrives from the database.
-  if (!ready) {
+  if (status === 'loading') {
     return (
       <>
         <Starfield />
         <PageLoader fullScreen />
+      </>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <>
+        <Starfield />
+        <LoadError />
       </>
     )
   }
@@ -78,16 +114,19 @@ function Shell() {
       {!isHome && <Starfield />}
       <Nav />
       <main id="main">
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/roadmap" element={<Roadmap />} />
-            <Route path="/certifications" element={<Certifications />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+        {/* One failing page shows a recoverable message; the nav keeps working. */}
+        <ErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/roadmap" element={<Roadmap />} />
+              <Route path="/certifications" element={<Certifications />} />
+              <Route path="/projects" element={<Projects />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <OfflineNotice />
     </>

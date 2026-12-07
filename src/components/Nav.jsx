@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '../store/AuthContext'
 import { useSiteData } from '../store/SiteDataContext'
-import { DEFAULT_AVATAR } from '../data/sampleData'
+import { DEFAULT_AVATAR } from '../data/defaultAvatar'
 import { IconClose, IconLogout, IconMenu } from './Icons'
 
 const LINKS = [

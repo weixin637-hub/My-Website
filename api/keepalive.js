@@ -27,10 +27,13 @@ export default async function handler(req, res) {
       headers: { apikey: key },
     })
     if (!r.ok) {
+      // Logged so the reason shows up in Vercel's Logs, not just the status code.
+      console.error(`keepalive: Supabase responded with ${r.status}: ${await r.text().catch(() => '<no body>')}`)
       return res.status(502).json({ ok: false, error: `Supabase responded with ${r.status}` })
     }
     return res.status(200).json({ ok: true, pingedAt: new Date().toISOString() })
-  } catch {
+  } catch (err) {
+    console.error('keepalive: could not reach Supabase:', err)
     return res.status(502).json({ ok: false, error: 'Could not reach Supabase' })
   }
 }

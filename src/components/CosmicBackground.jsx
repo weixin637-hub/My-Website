@@ -15,11 +15,16 @@ export default function CosmicBackground() {
     if (!hasWebGL()) return
     let scene = null
     let cancelled = false
-    import('../three/CosmicMorph').then(({ CosmicMorph }) => {
-      if (cancelled || !ref.current) return
-      scene = new CosmicMorph(ref.current, { reducedMotion: prefersReducedMotion() })
-      setReady(true)
-    })
+    import('../three/CosmicMorph')
+      .then(({ CosmicMorph }) => {
+        if (cancelled || !ref.current) return
+        scene = new CosmicMorph(ref.current, { reducedMotion: prefersReducedMotion() })
+        setReady(true)
+      })
+      .catch((err) => {
+        // Download or WebGL start-up failed: the plain starfield stays as the background.
+        console.error('[CosmicBackground] Animated background unavailable:', err)
+      })
     return () => {
       cancelled = true
       scene?.dispose()

@@ -1,15 +1,41 @@
+// @ts-check
 import { supabase } from './supabase'
 
 // Data layer between the site (camelCase objects used by the pages/forms) and
 // the Supabase tables (snake_case rows). Reads are public; every write is
 // checked by Row Level Security in the database, so only the owner succeeds.
 
+/** @typedef {import('../types').Profile} Profile */
+/** @typedef {import('../types').ProfileLinks} ProfileLinks */
+/** @typedef {import('../types').Stage} Stage */
+/** @typedef {import('../types').Cert} Cert */
+/** @typedef {import('../types').Project} Project */
+/** @typedef {import('../types').SiteContent} SiteContent */
+/** @typedef {import('../types').ProfileRow} ProfileRow */
+/** @typedef {import('../types').StageRow} StageRow */
+/** @typedef {import('../types').CertRow} CertRow */
+/** @typedef {import('../types').ProjectRow} ProjectRow */
+
+/**
+ * Which app field is stored in which column. Typed, so a misspelt field or
+ * column name is caught by `npm run typecheck` instead of silently not saving.
+ * @template A, R
+ * @typedef {{ [K in keyof A]?: keyof R }} FieldMap
+ */
+
 const BUCKET = 'site-images'
+
+/** The Supabase client, or a clear error if the connection settings are missing. */
+function db() {
+  if (!supabase) throw new Error("The site isn't connected to its database (Supabase settings are missing).")
+  return supabase
+}
 
 /* ------------------------------------------------------------------ */
 /* Row <-> app mapping                                                 */
 /* ------------------------------------------------------------------ */
 
+/** @param {ProfileRow} r @returns {Profile} */
 const profileFromRow = (r) => ({
   name: r.name,
   tagline: r.tagline,
@@ -19,6 +45,7 @@ const profileFromRow = (r) => ({
   links: { linkedin: r.linkedin_url, github: r.github_url, email: r.email },
 })
 
+/** @param {StageRow} r @returns {Stage} */
 const stageFromRow = (r) => ({
   id: r.id,
   position: r.position,
@@ -34,6 +61,7 @@ const stageFromRow = (r) => ({
   imageAlt: r.image_alt,
 })
 
+/** @param {CertRow} r @returns {Cert} */
 const certFromRow = (r) => ({
   id: r.id,
   name: r.name,
@@ -45,6 +73,7 @@ const certFromRow = (r) => ({
   imageAlt: r.image_alt,
 })
 
+/** @param {ProjectRow} r @returns {Project} */
 const projectFromRow = (r) => ({
   id: r.id,
   position: r.position,
@@ -53,51 +82,77 @@ const projectFromRow = (r) => ({
   link: r.link,
 })
 
-// Only map fields that are present, so partial updates stay partial.
+/**
+ * Copy only the fields that are present, so partial updates stay partial.
+ * @template A, R
+ * @param {Partial<A>} src
+ * @param {FieldMap<A, R>} map
+ * @returns {Partial<R>}
+ */
 function pick(src, map) {
+  /** @type {Record<string, unknown>} */
   const out = {}
   for (const [from, to] of Object.entries(map)) {
-    if (src[from] !== undefined) out[to] = src[from]
+    const value = src[/** @type {keyof A} */ (from)]
+    if (value !== undefined) out[/** @type {string} */ (to)] = value
   }
-  return out
+  return /** @type {Partial<R>} */ (out)
 }
 
+/** @type {FieldMap<Profile, ProfileRow>} */
+const PROFILE_FIELDS = { name: 'name', tagline: 'tagline', avatar: 'avatar_url', avatarAlt: 'avatar_alt', about: 'about_html' }
+/** @type {FieldMap<ProfileLinks, ProfileRow>} */
+const LINK_FIELDS = { linkedin: 'linkedin_url', github: 'github_url', email: 'email' }
+/** @type {FieldMap<Stage, StageRow>} */
+const STAGE_FIELDS = {
+  position: 'position',
+  label: 'label',
+  school: 'school',
+  course: 'course',
+  start: 'start_month',
+  end: 'end_month',
+  endPresent: 'end_present',
+  status: 'status',
+  description: 'description_html',
+  image: 'image_url',
+  imageAlt: 'image_alt',
+}
+/** @type {FieldMap<Cert, CertRow>} */
+const CERT_FIELDS = {
+  name: 'name',
+  issuer: 'issuer',
+  date: 'date_obtained',
+  link: 'link',
+  description: 'description',
+  image: 'image_url',
+  imageAlt: 'image_alt',
+}
+/** @type {FieldMap<Project, ProjectRow>} */
+const PROJECT_FIELDS = { position: 'position', name: 'name', description: 'description', link: 'link' }
+
+/** @param {Partial<Profile>} p @returns {Partial<ProfileRow>} */
 function profileToRow(p) {
-  const row = pick(p, { name: 'name', tagline: 'tagline', avatar: 'avatar_url', avatarAlt: 'avatar_alt', about: 'about_html' })
-  if (p.links) Object.assign(row, pick(p.links, { linkedin: 'linkedin_url', github: 'github_url', email: 'email' }))
+  const row = pick(p, PROFILE_FIELDS)
+  if (p.links) Object.assign(row, pick(p.links, LINK_FIELDS))
   return row
 }
-const stageToRow = (s) =>
-  pick(s, {
-    position: 'position',
-    label: 'label',
-    school: 'school',
-    course: 'course',
-    start: 'start_month',
-    end: 'end_month',
-    endPresent: 'end_present',
-    status: 'status',
-    description: 'description_html',
-    image: 'image_url',
-    imageAlt: 'image_alt',
-  })
-const certToRow = (c) =>
-  pick(c, {
-    name: 'name',
-    issuer: 'issuer',
-    date: 'date_obtained',
-    link: 'link',
-    description: 'description',
-    image: 'image_url',
-    imageAlt: 'image_alt',
-  })
-const projectToRow = (p) => pick(p, { position: 'position', name: 'name', description: 'description', link: 'link' })
+/** @param {Partial<Stage>} s */
+const stageToRow = (s) => pick(s, STAGE_FIELDS)
+/** @param {Partial<Cert>} c */
+const certToRow = (c) => pick(c, CERT_FIELDS)
+/** @param {Partial<Project>} p */
+const projectToRow = (p) => pick(p, PROJECT_FIELDS)
 
 /* ------------------------------------------------------------------ */
 /* Errors                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Turn a Supabase/network error into a message fit for the owner, while
+ * keeping the original in the console so real causes can still be diagnosed.
+ */
 function friendly(error) {
+  console.error('[siteApi]', error)
   if (!error) return new Error('Something went wrong. Please try again.')
   const msg = error.message || ''
   if (error.code === '42501' || /row-level security|permission denied|Unauthorized/i.test(msg))
@@ -120,7 +175,7 @@ async function run(query) {
 /* ------------------------------------------------------------------ */
 
 const publicPrefix = () => {
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl('')
+  const { data } = db().storage.from(BUCKET).getPublicUrl('')
   return data.publicUrl
 }
 
@@ -131,27 +186,51 @@ async function uploadImage(dataUrl, folder) {
   const blob = await (await fetch(dataUrl)).blob()
   const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg'
   const path = `${folder}/${crypto.randomUUID()}.${ext}`
-  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
+  const { error } = await db().storage.from(BUCKET).upload(path, blob, {
     contentType: blob.type,
     cacheControl: '31536000',
     upsert: false,
   })
   if (error) throw friendly(error)
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+  return db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
-/** Remove a previously uploaded image (best effort; never blocks the save). */
+/**
+ * Delete an image we uploaded earlier. Best effort: it never fails the save that
+ * triggered it, but any problem is logged so leftover files can be spotted.
+ */
 async function removeImage(url) {
   if (typeof url !== 'string') return
   const prefix = publicPrefix()
   if (!url.startsWith(prefix)) return // sample SVGs / external links aren't ours to delete
   const path = decodeURIComponent(url.slice(prefix.length).replace(/^\/+/, ''))
-  if (path) await supabase.storage.from(BUCKET).remove([path]).catch(() => {})
+  if (!path) return
+  try {
+    const { error } = await db().storage.from(BUCKET).remove([path])
+    if (error) console.warn(`[siteApi] Could not delete image "${path}":`, error.message)
+  } catch (err) {
+    console.warn(`[siteApi] Could not delete image "${path}":`, err)
+  }
 }
 
-/** Upload a new image if one was picked; returns the URL to store. */
-async function resolveImage(newValue, folder) {
-  return needsUpload(newValue) ? uploadImage(newValue, folder) : newValue
+/**
+ * Run a database save that may need a newly picked image. If an image is
+ * uploaded but the save then fails, the upload is deleted again so no orphan
+ * file is left in storage.
+ * @template T
+ * @param {string | null | undefined} value  Image value from the form (data: URL, existing URL or null).
+ * @param {string} folder                    Storage folder for new uploads.
+ * @param {(imageUrl: string | null | undefined) => Promise<T>} save
+ * @returns {Promise<T>}
+ */
+async function saveWithImage(value, folder, save) {
+  const uploaded = needsUpload(value) ? await uploadImage(value, folder) : null
+  try {
+    return await save(uploaded ?? value)
+  } catch (err) {
+    if (uploaded) await removeImage(uploaded)
+    throw err
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -160,10 +239,10 @@ async function resolveImage(newValue, folder) {
 
 export async function loadSite() {
   const [profile, stages, certs, projects] = await Promise.all([
-    run(supabase.from('profile').select('*').eq('id', 1).maybeSingle()),
-    run(supabase.from('stages').select('*').order('position').order('start_month')),
-    run(supabase.from('certifications').select('*').order('date_obtained', { ascending: false })),
-    run(supabase.from('projects').select('*').order('position').order('created_at')),
+    run(db().from('profile').select('*').eq('id', 1).maybeSingle()),
+    run(db().from('stages').select('*').order('position').order('start_month')),
+    run(db().from('certifications').select('*').order('date_obtained', { ascending: false })),
+    run(db().from('projects').select('*').order('position').order('created_at')),
   ])
   if (!profile) throw new Error('No profile found in the database.')
 
@@ -181,78 +260,112 @@ export async function loadSite() {
 
 // ---------- profile ----------
 export async function saveProfile(current, patch) {
-  const next = { ...patch }
-  if ('avatar' in patch && patch.avatar !== current.avatar) next.avatar = await resolveImage(patch.avatar, 'avatars')
-  const row = await run(supabase.from('profile').update(profileToRow(next)).eq('id', 1).select().single())
-  if ('avatar' in patch && current.avatar !== row.avatar_url) removeImage(current.avatar)
+  const avatarChanged = 'avatar' in patch && patch.avatar !== current.avatar
+  const row = await saveWithImage(avatarChanged ? patch.avatar : undefined, 'avatars', (avatar) =>
+    run(
+      db()
+        .from('profile')
+        .update(profileToRow(avatarChanged ? { ...patch, avatar } : patch))
+        .eq('id', 1)
+        .select()
+        .single(),
+    ),
+  )
+  if (avatarChanged) void removeImage(current.avatar) // old photo no longer used
   return { profile: profileFromRow(row), updatedAt: row.updated_at }
 }
 
 // ---------- stages ----------
 export async function createStage(stage, position) {
-  const image = await resolveImage(stage.image, 'stages')
-  const row = await run(
-    supabase
-      .from('stages')
-      .insert(stageToRow({ ...stage, image, position }))
-      .select()
-      .single(),
+  const row = await saveWithImage(stage.image, 'stages', (image) =>
+    run(
+      db()
+        .from('stages')
+        .insert(stageToRow({ ...stage, image, position }))
+        .select()
+        .single(),
+    ),
   )
   return stageFromRow(row)
 }
 
 export async function saveStage(current, patch) {
-  const next = { ...patch }
-  if ('image' in patch && patch.image !== current.image) next.image = await resolveImage(patch.image, 'stages')
-  const row = await run(supabase.from('stages').update(stageToRow(next)).eq('id', current.id).select().single())
-  if ('image' in patch && current.image !== row.image_url) removeImage(current.image)
+  const imageChanged = 'image' in patch && patch.image !== current.image
+  const row = await saveWithImage(imageChanged ? patch.image : undefined, 'stages', (image) =>
+    run(
+      db()
+        .from('stages')
+        .update(stageToRow(imageChanged ? { ...patch, image } : patch))
+        .eq('id', current.id)
+        .select()
+        .single(),
+    ),
+  )
+  if (imageChanged) void removeImage(current.image)
   return stageFromRow(row)
 }
 
 export async function deleteStageRow(stage) {
-  await run(supabase.from('stages').delete().eq('id', stage.id))
-  removeImage(stage.image)
+  await run(db().from('stages').delete().eq('id', stage.id))
+  void removeImage(stage.image)
 }
 
-/** Persist a new order: only rows whose position changed are updated. */
+/**
+ * Persist a new order: only rows whose position changed are updated.
+ * Every update is attempted; if any fail, one clear error is thrown (the caller
+ * then reloads from the database so the screen shows the true order).
+ */
 export async function saveStageOrder(stages) {
-  await Promise.all(
-    stages.map((s, i) => (s.position === i ? null : run(supabase.from('stages').update({ position: i }).eq('id', s.id)))),
+  const results = await Promise.allSettled(
+    stages.map((s, i) => (s.position === i ? null : run(db().from('stages').update({ position: i }).eq('id', s.id)))),
   )
+  const failed = results.filter((r) => r.status === 'rejected')
+  if (failed.length) {
+    throw new Error(`The new order couldn't be fully saved (${failed.length} of ${stages.length} stages). Please try again.`)
+  }
   return stages.map((s, i) => ({ ...s, position: i }))
 }
 
 // ---------- certifications ----------
 export async function createCert(cert) {
-  const image = await resolveImage(cert.image, 'certificates')
-  const row = await run(supabase.from('certifications').insert(certToRow({ ...cert, image })).select().single())
+  const row = await saveWithImage(cert.image, 'certificates', (image) =>
+    run(db().from('certifications').insert(certToRow({ ...cert, image })).select().single()),
+  )
   return certFromRow(row)
 }
 
 export async function saveCert(current, patch) {
-  const next = { ...patch }
-  if ('image' in patch && patch.image !== current.image) next.image = await resolveImage(patch.image, 'certificates')
-  const row = await run(supabase.from('certifications').update(certToRow(next)).eq('id', current.id).select().single())
-  if ('image' in patch && current.image !== row.image_url) removeImage(current.image)
+  const imageChanged = 'image' in patch && patch.image !== current.image
+  const row = await saveWithImage(imageChanged ? patch.image : undefined, 'certificates', (image) =>
+    run(
+      db()
+        .from('certifications')
+        .update(certToRow(imageChanged ? { ...patch, image } : patch))
+        .eq('id', current.id)
+        .select()
+        .single(),
+    ),
+  )
+  if (imageChanged) void removeImage(current.image)
   return certFromRow(row)
 }
 
 export async function deleteCertRow(cert) {
-  await run(supabase.from('certifications').delete().eq('id', cert.id))
-  removeImage(cert.image)
+  await run(db().from('certifications').delete().eq('id', cert.id))
+  void removeImage(cert.image)
 }
 
 // ---------- projects ----------
 export async function createProject(project, position) {
-  const row = await run(supabase.from('projects').insert(projectToRow({ ...project, position })).select().single())
+  const row = await run(db().from('projects').insert(projectToRow({ ...project, position })).select().single())
   return projectFromRow(row)
 }
 
 export async function saveProject(id, patch) {
-  const row = await run(supabase.from('projects').update(projectToRow(patch)).eq('id', id).select().single())
+  const row = await run(db().from('projects').update(projectToRow(patch)).eq('id', id).select().single())
   return projectFromRow(row)
 }
 
 export async function deleteProjectRow(id) {
-  await run(supabase.from('projects').delete().eq('id', id))
+  await run(db().from('projects').delete().eq('id', id))
 }

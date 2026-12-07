@@ -252,15 +252,11 @@ export default function Certifications() {
   const openAdd = () => setForm({ open: true, cert: null })
   const openEdit = (cert) => setForm({ open: true, cert })
 
+  // Errors are shown inside the confirm dialog, which stays open so you can retry.
   const confirmDelete = async () => {
-    try {
-      await deleteCert(toDelete.id)
-      toast.success('Certificate deleted.')
-      if (openId === toDelete.id) setOpenId(null)
-    } catch (err) {
-      toast.error(err.message)
-      throw err
-    }
+    await deleteCert(toDelete.id)
+    toast.success('Certificate deleted.')
+    if (openId === toDelete.id) setOpenId(null)
   }
 
   const empty = data.certs.length === 0 ? <EmptyState onAdd={openAdd} /> : null

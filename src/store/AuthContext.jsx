@@ -9,6 +9,8 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase'
 const AuthContext = createContext(null)
 
 function friendlyError(error) {
+  // Keep the real cause in the console; the user sees a plain-language message.
+  console.error('[auth]', error)
   if (!error) return 'Something went wrong. Please try again.'
   if (error.status === 429) return 'Too many attempts. Please wait a minute and try again.'
   if (error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message))
@@ -29,11 +31,18 @@ export function AuthProvider({ children }) {
     if (!supabase) return undefined
 
     let alive = true
-    supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return
-      setSession(data.session)
-      setReady(true)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (alive) setSession(data.session)
+      })
+      .catch((err) => {
+        // Treat as signed out; visitors can still browse, and the owner can sign in again.
+        console.error('[auth] Could not restore the session:', err)
+      })
+      .finally(() => {
+        if (alive) setReady(true)
+      })
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession)
       if (!newSession) setEditMode(false)
@@ -55,7 +64,15 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     setEditMode(false)
-    if (supabase) await supabase.auth.signOut()
+    if (supabase) {
+      try {
+        await supabase.auth.signOut()
+      } catch (err) {
+        // The server couldn't be told (e.g. offline); still forget the session in this browser.
+        console.error('[auth] Sign-out request failed; clearing the local session:', err)
+        await supabase.auth.signOut({ scope: 'local' }).catch((e) => console.error('[auth] Local sign-out failed:', e))
+      }
+    }
     setSession(null)
   }, [])
 

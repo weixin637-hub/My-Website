@@ -254,14 +254,10 @@ export default function Projects() {
   const openAdd = () => setForm({ open: true, project: null })
   const openEdit = (project) => setForm({ open: true, project })
 
+  // Errors are shown inside the confirm dialog, which stays open so you can retry.
   const confirmDelete = async () => {
-    try {
-      await deleteProject(toDelete.id)
-      toast.success('Project deleted.')
-    } catch (err) {
-      toast.error(err.message)
-      throw err
-    }
+    await deleteProject(toDelete.id)
+    toast.success('Project deleted.')
   }
 
   const empty = projects.length === 0 ? <EmptyState onAdd={openAdd} /> : null

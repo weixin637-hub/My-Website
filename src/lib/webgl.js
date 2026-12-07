@@ -1,3 +1,5 @@
+// @ts-check
+/** @type {boolean | null} */
 let cached = null
 
 export function hasWebGL() {

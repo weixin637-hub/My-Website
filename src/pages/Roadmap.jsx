@@ -488,14 +488,10 @@ export default function Roadmap() {
     }
   }
 
+  // Errors are shown inside the confirm dialog, which stays open so you can retry.
   const confirmDelete = async () => {
-    try {
-      await deleteStage(toDelete.id)
-      toast.success('Stage deleted.')
-    } catch (err) {
-      toast.error(err.message)
-      throw err
-    }
+    await deleteStage(toDelete.id)
+    toast.success('Stage deleted.')
   }
 
   const openAdd = () => setForm({ open: true, stage: null })
