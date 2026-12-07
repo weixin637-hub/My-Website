@@ -71,16 +71,24 @@ export default function Projects() {
     <>
       <p className="eyebrow !text-amber-200">Projects</p>
       <h1
-        className={`mt-2 font-display font-semibold text-ink ${view === 'vortex' ? 'text-2xl sm:text-4xl' : 'text-4xl sm:text-5xl'}`}
+        className={`${view === 'vortex' ? 'mt-1 lg:mt-2' : 'mt-2'} font-display font-semibold text-ink ${view === 'vortex' ? 'text-xl lg:text-4xl' : 'text-4xl sm:text-5xl'}`}
       >
         <span className="bg-gradient-to-b from-white via-amber-100 to-amber-400 bg-clip-text text-transparent">
           Things I've built
         </span>
       </h1>
-      <p className="mt-1 text-sm text-mist sm:mt-2 sm:text-base">{plural(projects.length, 'project')}</p>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <p className={view === 'vortex' ? 'mt-0.5 text-xs text-mist lg:mt-2 lg:text-base' : 'mt-1 text-sm text-mist sm:mt-2 sm:text-base'}>
+        {plural(projects.length, 'project')}
+      </p>
+      <div className={`flex flex-wrap items-center gap-2 ${view === 'vortex' ? 'mt-2.5 lg:mt-4' : 'mt-4'}`}>
         {webgl && (
-          <ViewToggle options={VIEW_OPTIONS} value={view} onChange={setView} activeClassName="bg-amber-400/25 text-ink" />
+          <ViewToggle
+            options={VIEW_OPTIONS}
+            value={view}
+            onChange={setView}
+            activeClassName="bg-amber-400/25 text-ink"
+            compact={view === 'vortex'}
+          />
         )}
         {editing && projects.length > 0 && (
           <button type="button" className="btn btn-primary btn-sm min-h-11" onClick={openAdd}>

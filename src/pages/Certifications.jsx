@@ -87,11 +87,11 @@ export default function Certifications() {
           header={
             <>
               <p className="eyebrow">Certifications</p>
-              <h1 className="mt-2 font-display text-2xl font-semibold text-ink sm:text-4xl">
+              <h1 className="mt-1 font-display text-xl font-semibold text-ink lg:mt-2 lg:text-4xl">
                 <span className="text-gradient">A galaxy of milestones</span>
               </h1>
-              <p className="mt-1 text-sm text-mist sm:mt-2 sm:text-base">{countLine}</p>
-              <div className="mt-4">
+              <p className="mt-0.5 text-xs text-mist lg:mt-2 lg:text-base">{countLine}</p>
+              <div className="mt-2.5 lg:mt-4">
                 <CertToolbar {...toolbarProps} compact />
               </div>
             </>

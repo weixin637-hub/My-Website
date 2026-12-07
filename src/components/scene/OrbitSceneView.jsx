@@ -79,7 +79,10 @@ export default function OrbitSceneView({
       />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 p-3 sm:p-6">
-        <div className="glass pointer-events-auto max-w-xl rounded-3xl p-4 sm:p-6">{header}</div>
+        {/* Phones and tablets get a compact card that hugs its contents, so the scene stays visible. */}
+        <div className="glass pointer-events-auto w-fit max-w-full rounded-2xl px-3.5 py-3 lg:w-auto lg:max-w-xl lg:rounded-3xl lg:p-6">
+          {header}
+        </div>
       </div>
 
       {empty && <div className="absolute inset-0 flex items-center justify-center p-4">{empty}</div>}
