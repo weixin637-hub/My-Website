@@ -1,0 +1,218 @@
+/* ---------- Reusable pieces (in the components layer so utilities can override them) ---------- */
+@layer components {
+
+.glass {
+  background: linear-gradient(180deg, rgb(30 18 60 / 0.55), rgb(12 7 28 / 0.65));
+  border: 1px solid rgb(185 161 255 / 0.14);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 20px 60px -20px rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Borderless panels whose background melts into the page: the glass lives on a
+   ::before layer whose edges fade out with a mask, so there are no hard lines or
+   corners. The content itself (and focus rings) is never faded.
+   .glass-clear = Home's see-through glass over the animated background (small blur
+   radius keeps it cheap to redraw); .soft-panel = lighter tiles inside it. */
+.glass-clear,
+.soft-panel {
+  position: relative;
+  isolation: isolate;
+}
+.glass-clear::before,
+.soft-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  mask-composite: intersect;
+  transition: background-color 300ms ease, opacity 300ms ease;
+}
+.glass-clear::before {
+  --fade: 48px;
+  background-color: rgb(10 6 24 / 0.42);
+  background-image: radial-gradient(90% 70% at 50% 0%, rgb(60 34 120 / 0.22), transparent 70%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+a.glass-clear:hover::before,
+a.glass-clear:focus-visible::before {
+  background-color: rgb(26 14 56 / 0.55);
+}
+.soft-panel::before {
+  --fade: 22px;
+  background-color: rgb(255 255 255 / 0.035);
+}
+.soft-panel-accent::before {
+  --fade: 34px;
+  background-color: transparent;
+  background-image: radial-gradient(120% 90% at 0% 0%, rgb(139 92 246 / 0.2), transparent 65%);
+}
+
+.glass-strong {
+  background: linear-gradient(180deg, rgb(26 15 54 / 0.88), rgb(10 6 24 / 0.92));
+  border: 1px solid rgb(185 161 255 / 0.18);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent-soft);
+}
+
+.text-gradient {
+  background: linear-gradient(180deg, #ffffff 20%, #cbb8ff 75%, #9d7dff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  transition: transform 200ms ease, box-shadow 200ms ease, background-color 200ms ease, border-color 200ms ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  color: #fff;
+  background: linear-gradient(135deg, #9b6bff, #6d3fe0);
+  border: 1px solid rgb(214 196 255 / 0.45);
+  box-shadow: 0 0 0 0 rgb(139 92 246 / 0), 0 10px 30px -10px rgb(139 92 246 / 0.8);
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 0 24px 2px rgb(139 92 246 / 0.45), 0 10px 30px -10px rgb(139 92 246 / 0.9);
+}
+
+.btn-ghost {
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.03);
+  border: 1px solid rgb(185 161 255 / 0.22);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgb(139 92 246 / 0.12);
+  border-color: rgb(185 161 255 / 0.45);
+}
+
+.btn-danger {
+  color: #fff;
+  background: linear-gradient(135deg, #f43f5e, #be123c);
+  border: 1px solid rgb(255 200 210 / 0.35);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1px solid rgb(185 161 255 / 0.22);
+  background: rgb(255 255 255 / 0.03);
+  color: var(--color-ink);
+  transition: background-color 200ms ease, border-color 200ms ease;
+  cursor: pointer;
+}
+.icon-btn:hover:not(:disabled) {
+  background: rgb(139 92 246 / 0.16);
+  border-color: rgb(185 161 255 / 0.5);
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  color: var(--color-mist);
+  border: 1px solid rgb(185 161 255 / 0.2);
+  background: rgb(255 255 255 / 0.03);
+}
+
+.field-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-mist);
+  margin-bottom: 0.375rem;
+}
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  background: rgb(5 3 12 / 0.6);
+  border: 1px solid rgb(185 161 255 / 0.22);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--color-accent-soft);
+  box-shadow: 0 0 0 3px rgb(139 92 246 / 0.3);
+}
+.field[aria-invalid="true"] {
+  border-color: #fb7185;
+}
+.field-error {
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  color: #fda4af;
+}
+select.field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23b9a1ff'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem;
+  padding-right: 2.5rem;
+}
+select.field option {
+  background: #110a24;
+}
+input[type="month"].field::-webkit-calendar-picker-indicator {
+  filter: invert(0.8) sepia(1) hue-rotate(220deg);
+}
+}

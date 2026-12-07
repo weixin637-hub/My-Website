@@ -3,15 +3,10 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '../store/AuthContext'
 import { useSiteData } from '../store/SiteDataContext'
-import { DEFAULT_AVATAR } from '../data/sampleData'
+import { DEFAULT_AVATAR } from '../data/defaultAvatar'
+import { PAGE_LINKS } from '../data/pages'
 import { IconClose, IconLogout, IconMenu } from './Icons'
 
-const LINKS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/roadmap', label: 'Roadmap' },
-  { to: '/certifications', label: 'Certifications' },
-  { to: '/projects', label: 'Projects' },
-]
 
 function EditToggle({ compact = false }) {
   const { editMode, setEditMode } = useAuth()
@@ -65,7 +60,7 @@ export default function Nav() {
 
         <div className="hidden items-center gap-3 md:flex">
           <ul className="flex items-center gap-1 rounded-full border border-accent-soft/15 bg-white/[0.03] p-1">
-            {LINKS.map((l) => (
+            {PAGE_LINKS.map((l) => (
               <li key={l.to}>
                 <NavLink to={l.to} end={l.end} className={linkClass}>
                   {l.label}
@@ -110,7 +105,7 @@ export default function Nav() {
             className="glass-strong absolute inset-x-3 top-[calc(var(--nav-h)+0.5rem)] rounded-2xl p-3 md:hidden"
           >
             <ul className="flex flex-col gap-1">
-              {LINKS.map((l) => (
+              {PAGE_LINKS.map((l) => (
                 <li key={l.to}>
                   <NavLink
                     to={l.to}

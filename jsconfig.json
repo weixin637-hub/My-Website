@@ -1,0 +1,21 @@
+{
+  // Type checking for the JavaScript code (run: npm run typecheck).
+  // Files opt in with a `// @ts-check` comment on the first line, so checking can
+  // be extended file by file. Shared data shapes live in src/types.js.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strictNullChecks": true,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*.js", "src/**/*.jsx", "src/vite-env.d.ts"]
+}

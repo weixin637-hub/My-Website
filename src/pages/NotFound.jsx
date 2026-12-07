@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { usePageMeta } from '../lib/usePageMeta'
+import { usePageMeta } from '../hooks/usePageMeta'
 
 export default function NotFound() {
   usePageMeta('Lost in space')

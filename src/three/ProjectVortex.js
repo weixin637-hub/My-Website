@@ -1,6 +1,8 @@
 import * as THREE from 'three'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { makeGlowTexture } from './textures'
+import { OrbitNodeScene } from './OrbitNodeScene'
+import { VORTEX_NODE_COLORS } from './palettes'
+import { gauss } from './random'
+import { strandVertex, strandFragment, pointVertex, pointFragment, rimVertex, rimFragment } from './shaders/vortex'
 
 /*
  * Projects page scene (inspired by the reference video): an hourglass of
@@ -20,87 +22,6 @@ const CORE_R = 2.2 // orange ball radius
 const HOME_CAMERA = new THREE.Vector3(0, 1.6, 16)
 const INTRO_CAMERA = new THREE.Vector3(0.6, 0.8, 4.2)
 
-const strandVertex = /* glsl */ `
-uniform float uTime;
-attribute float aT;
-attribute float aPhase;
-attribute vec3 aColor;
-varying float vT;
-varying float vPhase;
-varying vec3 vColor;
-varying float vFade;
-void main() {
-  vT = aT;
-  vPhase = aPhase;
-  vColor = aColor;
-  float y = abs(position.y) / ${HALF_H.toFixed(1)};
-  // Fade out at the open ends, brighten towards the waist.
-  vFade = (1.0 - smoothstep(0.7, 1.0, y)) * (0.55 + 0.45 * (1.0 - y));
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`
-
-const strandFragment = /* glsl */ `
-uniform float uTime;
-uniform float uFlow;
-varying float vT;
-varying float vPhase;
-varying vec3 vColor;
-varying float vFade;
-void main() {
-  // Streaks of light travelling along each strand.
-  float streak = pow(fract(vT * 3.0 - uTime * uFlow + vPhase), 14.0);
-  float a = (0.16 + streak * 0.95) * vFade;
-  gl_FragColor = vec4(vColor * a, 1.0);
-}
-`
-
-const pointVertex = /* glsl */ `
-uniform float uSize;
-uniform float uTime;
-attribute float aRand;
-varying float vTw;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * mv;
-  vTw = 0.55 + 0.45 * sin(uTime * (1.2 + aRand * 2.5) + aRand * 30.0);
-  gl_PointSize = uSize * (0.5 + aRand) / -mv.z;
-}
-`
-const pointFragment = /* glsl */ `
-uniform vec3 uColor;
-uniform float uOpacity;
-varying float vTw;
-void main() {
-  float d = distance(gl_PointCoord, vec2(0.5));
-  float a = pow(1.0 - clamp(d * 2.0, 0.0, 1.0), 2.2);
-  gl_FragColor = vec4(uColor * a * vTw * uOpacity, 1.0);
-}
-`
-
-const rimVertex = /* glsl */ `
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalize(normalMatrix * normal);
-  vV = -mv.xyz;
-  gl_Position = projectionMatrix * mv;
-}
-`
-const rimFragment = /* glsl */ `
-uniform vec3 uColor;
-uniform float uStrength;
-varying vec3 vN;
-varying vec3 vV;
-void main() {
-  float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0);
-  gl_FragColor = vec4(uColor * f * uStrength, 1.0);
-}
-`
-
-const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5
-
 function fibonacciSphere(n, radius, jitter = 0) {
   const pts = []
   const golden = Math.PI * (3 - Math.sqrt(5))
@@ -114,101 +35,44 @@ function fibonacciSphere(n, radius, jitter = 0) {
   return pts
 }
 
-export class ProjectVortex {
+export class ProjectVortex extends OrbitNodeScene {
   constructor(container, labelLayer, { onSelect, reducedMotion = false } = {}) {
-    this.container = container
-    this.labelLayer = labelLayer
-    this.onSelect = onSelect
-    this.reducedMotion = reducedMotion
-    this.speed = reducedMotion ? 0.4 : 1
-    this.nodes = []
-    this.paused = false
-    this.flight = null
-    this.time = 0
-    this.pulseStart = -10
-    this.clock = new THREE.Clock()
-    this.tmp = new THREE.Vector3()
-
-    const w = container.clientWidth
-    const h = container.clientHeight
-    const mobile = w < 768
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
-
-    // antialias is deliberately off: MSAA on ~50k additive line segments was ~50x slower
-    // on integrated GPUs (117 ms vs 2 ms per frame measured on Intel UHD), and the
-    // thin glowing strands look the same without it.
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
-    this.renderer.setPixelRatio(this.pixelRatio)
-    this.renderer.setSize(w, h)
-    this.renderer.setClearColor('#040302', 1)
-    container.appendChild(this.renderer.domElement)
-    const el = this.renderer.domElement
-    el.style.touchAction = 'none'
-    el.style.cursor = 'grab'
-    el.setAttribute('aria-hidden', 'true')
-
-    this.scene = new THREE.Scene()
-    this.camera = new THREE.PerspectiveCamera(55, w / h, 0.05, 200)
-    this.camera.position.copy(reducedMotion ? HOME_CAMERA : INTRO_CAMERA)
-
-    this.controls = new OrbitControls(this.camera, el)
-    this.controls.enableDamping = true
-    this.controls.dampingFactor = 0.06
-    this.controls.minDistance = 1.2
-    this.controls.maxDistance = 34
-    this.controls.zoomToCursor = true
-    this.controls.zoomSpeed = 0.9
-    this.controls.rotateSpeed = 0.6
-    this.controls.minPolarAngle = 0.08
-    this.controls.maxPolarAngle = Math.PI - 0.08
-    this.controls.addEventListener('start', () => {
-      this.flight = null
+    super(container, labelLayer, {
+      onSelect,
+      reducedMotion,
+      // antialias is deliberately off: MSAA on ~50k additive line segments was ~50x slower
+      // on integrated GPUs (117 ms vs 2 ms per frame measured on Intel UHD), and the
+      // thin glowing strands look the same without it.
+      antialias: false,
+      clearColor: '#040302',
+      homeCamera: HOME_CAMERA,
+      introCamera: INTRO_CAMERA,
+      introDuration: 3.2,
+      maxDistance: 34,
+      minPolarAngle: 0.08,
+      maxPolarAngle: Math.PI - 0.08,
+      reducedMotionSpeed: 0.4,
+      glowColors: ['rgba(255,255,255,1)', 'rgba(255,220,180,0.45)'],
+      node: {
+        scale: 0.7,
+        twinkleSpeed: 2.2,
+        twinkleInReducedMotion: true,
+        hoverScale: 1.4,
+        depthTest: false, // nodes sit inside the glowing ball and must stay visible
+        focusDistance: 2.6,
+        className: 'scene-label galaxy-label vortex-label',
+      },
+      label: { fadeRange: 22, minOpacity: 0.45 },
     })
+    this.pulseStart = -10
 
-    this.glowTex = makeGlowTexture('rgba(255,255,255,1)', 'rgba(255,220,180,0.45)')
-    this.buildStrands(mobile ? 520 : 1100, 48)
-    this.buildCore(mobile ? 1800 : 3200)
-    this.buildDust(mobile ? 700 : 1400)
-
-    this.raycaster = new THREE.Raycaster()
-    this.pointer = new THREE.Vector2()
-    this.downAt = null
-    this.hovered = null
-    this.onPointerDown = (e) => {
-      this.downAt = { x: e.clientX, y: e.clientY }
-    }
-    this.onPointerUp = (e) => {
-      if (!this.downAt) return
-      const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y)
-      this.downAt = null
-      if (moved > 6) return
-      const hit = this.pick(e)
-      if (hit) this.select(hit.userData.project.id)
-    }
-    this.onPointerMove = (e) => {
-      if (e.pointerType !== 'mouse') return
-      const hit = this.pick(e)
-      if (hit !== this.hovered) {
-        this.hovered = hit
-        el.style.cursor = hit ? 'pointer' : 'grab'
-        this.nodes.forEach((n) => n.label.classList.toggle('is-hovered', n.sprite === hit))
-      }
-    }
-    el.addEventListener('pointerdown', this.onPointerDown)
-    el.addEventListener('pointerup', this.onPointerUp)
-    el.addEventListener('pointermove', this.onPointerMove)
-
-    this.resizeObserver = new ResizeObserver(() => this.resize())
-    this.resizeObserver.observe(container)
+    this.buildStrands(this.mobile ? 520 : 1100, 48)
+    this.buildCore(this.mobile ? 1800 : 3200)
+    this.buildDust(this.mobile ? 700 : 1400)
 
     // Intro: start deep among the strands, then pull out to reveal the hourglass.
-    if (!reducedMotion) {
-      this.flyTo(new THREE.Vector3(0, 0, 0), HOME_CAMERA.clone(), 3.2)
-      this.pulseStart = 0.4
-    }
-
-    this.tick = this.tick.bind(this)
-    this.raf = requestAnimationFrame(this.tick)
+    if (!reducedMotion) this.pulseStart = 0.4
+    this.start()
   }
 
   /** Twisted hourglass of light strands (two opposite twists cross into a lattice). */
@@ -267,7 +131,7 @@ export class ProjectVortex {
     this.strandGeo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1))
     this.strandGeo.setAttribute('aColor', new THREE.BufferAttribute(col, 3))
     this.strandMat = new THREE.ShaderMaterial({
-      vertexShader: strandVertex,
+      vertexShader: strandVertex(HALF_H),
       fragmentShader: strandFragment,
       uniforms: { uTime: { value: 0 }, uFlow: { value: 0.22 } },
       transparent: true,
@@ -375,7 +239,6 @@ export class ProjectVortex {
     this.halo.scale.setScalar(CORE_R * 4.2)
     this.scene.add(this.halo)
 
-    this.nodeGroup = new THREE.Group()
     this.core.add(this.nodeGroup)
   }
 
@@ -408,153 +271,32 @@ export class ProjectVortex {
     this.scene.add(this.dust)
   }
 
-  /** One glowing node per project, spread evenly *inside* the orange ball. */
+  /**
+   * One glowing node per project, spread evenly *inside* the orange ball.
+   * @param {{ id: string, name: string }[]} projects
+   */
   setProjects(projects) {
-    this.nodes.forEach((n) => {
-      n.sprite.material.dispose()
-      this.nodeGroup.remove(n.sprite)
-      n.label.remove()
-    })
-    this.nodes = []
-    const colors = ['#bff4ff', '#ffffff', '#ffd6f5', '#d4ffd0', '#fff1b8']
     const spots = fibonacciSphere(Math.max(projects.length, 1), CORE_R * 0.58, 0.25)
-
-    projects.forEach((project, i) => {
-      const color = new THREE.Color(colors[i % colors.length])
-      const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: this.glowTex,
-          color,
-          transparent: true,
-          depthWrite: false,
-          depthTest: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      )
-      sprite.position.copy(projects.length === 1 ? new THREE.Vector3() : spots[i])
-      sprite.scale.setScalar(0.7)
-      sprite.renderOrder = 2
-      sprite.userData = { project, phase: Math.random() * Math.PI * 2 }
-      this.nodeGroup.add(sprite)
-
-      const label = document.createElement('button')
-      label.type = 'button'
-      label.className = 'scene-label galaxy-label vortex-label'
-      label.setAttribute('aria-label', `Open project: ${project.name}`)
-      const dot = document.createElement('span')
-      dot.className = 'galaxy-label-dot'
-      dot.style.background = `#${color.getHexString()}`
-      const text = document.createElement('span')
-      text.className = 'galaxy-label-text'
-      const title = document.createElement('span')
-      title.className = 'galaxy-label-title'
-      title.textContent = project.name
-      text.appendChild(title)
-      label.append(dot, text)
-      label.addEventListener('click', () => this.select(project.id))
-      label.addEventListener('focus', () => this.focusNode(project.id, false))
-      this.labelLayer.appendChild(label)
-
-      this.nodes.push({ id: project.id, sprite, label })
-    })
+    this.setNodes(projects, (project, i, all) => ({
+      id: project.id,
+      position: all.length === 1 ? new THREE.Vector3() : spots[i],
+      color: VORTEX_NODE_COLORS[i % VORTEX_NODE_COLORS.length],
+      title: project.name,
+      ariaLabel: `Open project: ${project.name}`,
+    }))
   }
 
-  pick(e) {
-    const rect = this.renderer.domElement.getBoundingClientRect()
-    this.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
-    this.raycaster.setFromCamera(this.pointer, this.camera)
-    const hits = this.raycaster.intersectObjects(
-      this.nodes.map((n) => n.sprite),
-      false,
-    )
-    return hits[0]?.object || null
+  /** Generic name used by OrbitSceneView. */
+  setItems(projects) {
+    this.setProjects(projects)
   }
 
-  flyTo(target, camPos, duration = 1.4) {
-    if (this.reducedMotion) {
-      this.controls.target.copy(target)
-      this.camera.position.copy(camPos)
-      this.controls.update()
-      return
-    }
-    this.flight = {
-      t: 0,
-      duration,
-      fromTarget: this.controls.target.clone(),
-      toTarget: target.clone(),
-      fromCam: this.camera.position.clone(),
-      toCam: camPos.clone(),
-    }
+  /** Opening a project makes the core pulse outward (as in the reference video). */
+  onNodeOpened() {
+    this.pulseStart = this.time
   }
 
-  focusNode(id, open = true) {
-    const node = this.nodes.find((n) => n.id === id)
-    if (!node) return
-    const world = node.sprite.getWorldPosition(new THREE.Vector3())
-    // Look at the node from just outside it, facing in from the camera's side.
-    const dir = this.camera.position.clone().sub(this.controls.target).normalize()
-    this.flyTo(world, world.clone().add(dir.multiplyScalar(2.6)), 1.3)
-    if (open) {
-      this.pulseStart = this.time
-      this.onSelect?.(id)
-    }
-  }
-
-  select(id) {
-    this.focusNode(id, true)
-  }
-
-  resetView() {
-    this.flyTo(new THREE.Vector3(0, 0, 0), HOME_CAMERA.clone(), 1.4)
-  }
-
-  zoom(factor) {
-    const offset = this.camera.position.clone().sub(this.controls.target)
-    const len = THREE.MathUtils.clamp(offset.length() * factor, this.controls.minDistance, this.controls.maxDistance)
-    this.flyTo(this.controls.target.clone(), this.controls.target.clone().add(offset.setLength(len)), 0.5)
-  }
-
-  setPaused(p) {
-    this.paused = p
-  }
-
-  resize() {
-    const w = this.container.clientWidth
-    const h = this.container.clientHeight
-    if (!w || !h) return
-    this.camera.aspect = w / h
-    this.camera.updateProjectionMatrix()
-    this.renderer.setSize(w, h)
-  }
-
-  updateLabels() {
-    const w = this.container.clientWidth
-    const h = this.container.clientHeight
-    for (const n of this.nodes) {
-      n.sprite.getWorldPosition(this.tmp)
-      const dist = this.tmp.distanceTo(this.camera.position)
-      this.tmp.project(this.camera)
-      const visible = this.tmp.z < 1 && Math.abs(this.tmp.x) < 1.2 && Math.abs(this.tmp.y) < 1.2
-      if (!visible) {
-        n.label.style.opacity = '0'
-        n.label.style.pointerEvents = 'none'
-        continue
-      }
-      const x = (this.tmp.x * 0.5 + 0.5) * w
-      const y = (-this.tmp.y * 0.5 + 0.5) * h
-      const near = THREE.MathUtils.clamp(1 - (dist - 2) / 22, 0.45, 1)
-      n.label.style.transform = `translate(${x}px, ${y}px) translate(-9px, -50%) scale(${0.85 + near * 0.2})`
-      n.label.style.opacity = String(near)
-      n.label.style.pointerEvents = 'auto'
-    }
-  }
-
-  tick() {
-    this.raf = requestAnimationFrame(this.tick)
-    const dt = Math.min(this.clock.getDelta(), 0.05)
-    this.time += dt * this.speed
-    const t = this.time
-
+  update(dt, t) {
     this.strandMat.uniforms.uTime.value = t
     this.coreMat.uniforms.uTime.value = t
     this.dustMat.uniforms.uTime.value = t
@@ -573,42 +315,10 @@ export class ProjectVortex {
     this.coreMat.uniforms.uOpacity.value = 0.95 - pulse * 0.25
     this.halo.scale.setScalar(CORE_R * 4.2 * s)
     this.halo.material.opacity = 0.42 + pulse * 0.3
-
-    if (this.flight) {
-      const f = this.flight
-      f.t += dt / f.duration
-      const k = f.t >= 1 ? 1 : 1 - Math.pow(1 - f.t, 3)
-      this.controls.target.lerpVectors(f.fromTarget, f.toTarget, k)
-      this.camera.position.lerpVectors(f.fromCam, f.toCam, k)
-      if (f.t >= 1) this.flight = null
-    }
-
-    for (const n of this.nodes) {
-      const tw = 1 + Math.sin(t * 2.2 + n.sprite.userData.phase) * 0.12
-      n.sprite.scale.setScalar(0.7 * tw * (n.sprite === this.hovered ? 1.4 : 1))
-    }
-
-    this.controls.update()
-    this.renderer.render(this.scene, this.camera)
-    this.updateLabels()
   }
 
-  dispose() {
-    cancelAnimationFrame(this.raf)
-    this.resizeObserver.disconnect()
-    const el = this.renderer.domElement
-    el.removeEventListener('pointerdown', this.onPointerDown)
-    el.removeEventListener('pointerup', this.onPointerUp)
-    el.removeEventListener('pointermove', this.onPointerMove)
-    this.controls.dispose()
-    this.nodes.forEach((n) => {
-      n.sprite.material.dispose()
-      n.label.remove()
-    })
+  disposeScene() {
     ;[this.strandGeo, this.coreGeo, this.gridGeo, this.rimGeo, this.dustGeo].forEach((g) => g.dispose())
     ;[this.strandMat, this.coreMat, this.gridMat, this.rimMat, this.dustMat, this.halo.material].forEach((m) => m.dispose())
-    this.glowTex.dispose()
-    this.renderer.dispose()
-    el.remove()
   }
 }

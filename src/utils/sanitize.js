@@ -1,3 +1,4 @@
+// @ts-check
 // Small allow-list HTML sanitizer for the "rich-ish" text fields
 // (paragraphs, bold, italics, lists, links). Everything else is unwrapped.
 

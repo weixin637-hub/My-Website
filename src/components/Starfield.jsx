@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { prefersReducedMotion } from '../lib/webgl'
+import { prefersReducedMotion } from '../utils/webgl'
 
 /** Lightweight 2D-canvas twinkling starfield used behind the regular pages. */
 export default function Starfield({ density = 0.00018 }) {

@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { makeGlowTexture } from './textures'
+import { gauss, randRange as rand } from './random'
+import { vertexShader, fragmentShader } from './shaders/cosmic'
 
 /*
  * Home page background: a cosmic particle system that morphs between three
@@ -18,63 +20,6 @@ const SHAPE_TINTS = [
   { glow: '#22d3ee', clear: '#02090f' },
   { glow: '#f59e0b', clear: '#0b0603' },
 ]
-
-const vertexShader = /* glsl */ `
-uniform float uProgress;
-uniform float uTime;
-uniform float uSize;
-attribute vec3 aPosB;
-attribute vec3 aPosC;
-attribute vec3 aColA;
-attribute vec3 aColB;
-attribute vec3 aColC;
-attribute float aRand;
-varying vec3 vColor;
-varying float vAlpha;
-
-mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-
-void main() {
-  float p = clamp(uProgress, 0.0, 2.0);
-  // Staggered per particle so each morph ripples through the cloud.
-  float d = aRand * 0.3;
-  float f1 = smoothstep(0.0, 1.0, clamp((p - d) / 0.7, 0.0, 1.0));
-  float f2 = smoothstep(0.0, 1.0, clamp((p - 1.0 - d) / 0.7, 0.0, 1.0));
-
-  vec3 pos = mix(mix(position, aPosB, f1), aPosC, f2);
-  vec3 col = mix(mix(aColA, aColB, f1), aColC, f2);
-
-  // Mid-transition chaos: particles swirl outward, then settle into the new form.
-  float m = sin(3.14159265 * f1) + sin(3.14159265 * f2);
-  pos.xz = rot(m * (1.2 + aRand * 2.4)) * pos.xz;
-  pos += normalize(pos + vec3(0.0001)) * m * (0.4 + aRand * 1.2);
-  pos.y += sin(aRand * 40.0 + uTime * 0.8) * m * 0.5;
-
-  // Continuous rotation; the galaxy spins faster near its core.
-  float r = length(pos.xz);
-  float galaxy = f1 * (1.0 - f2);
-  pos.xz = rot(uTime * (0.12 + galaxy * 0.35 / (0.6 + r * 0.45))) * pos.xz;
-
-  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_Position = projectionMatrix * mv;
-  gl_PointSize = uSize * (0.45 + aRand) / -mv.z;
-  vColor = col;
-  vAlpha = 1.0 - clamp(m, 0.0, 1.0) * 0.45;
-}
-`
-
-const fragmentShader = /* glsl */ `
-varying vec3 vColor;
-varying float vAlpha;
-void main() {
-  float d = distance(gl_PointCoord, vec2(0.5));
-  float a = pow(1.0 - clamp(d * 2.0, 0.0, 1.0), 2.6);
-  gl_FragColor = vec4(vColor * a * vAlpha, 1.0);
-}
-`
-
-const rand = (a, b) => a + Math.random() * (b - a)
-const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5
 
 function buildShapes(count) {
   const A = new Float32Array(count * 3)
@@ -154,7 +99,7 @@ const smooth = (a, b, x) => {
 }
 
 /** Page scroll fraction (0..1) -> morph progress (0..2), holding each form for a while. */
-export function scrollToProgress(f) {
+function scrollToProgress(f) {
   return smooth(0.12, 0.42, f) + smooth(0.58, 0.88, f)
 }
 

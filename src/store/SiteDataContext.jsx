@@ -1,40 +1,69 @@
+// @ts-check
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { SAMPLE_DATA } from '../data/sampleData'
-import { isSupabaseConfigured } from '../lib/supabase'
-import * as api from '../lib/siteApi'
+import { isSupabaseConfigured } from '../services/supabase'
+import { loadCachedContent, saveCachedContent } from '../services/contentCache'
+import * as api from '../services/siteApi'
+import { chronologicalIndex, insertAt, moveItem, nextPosition } from '../utils/siteRules'
 
-// Site content now lives in Supabase (one shared copy for every visitor).
-// status: 'loading' -> 'ready', or 'fallback' when the database can't be reached
-// (then the built-in sample content is shown and editing is paused).
+/** @typedef {import('../types').SiteContent} SiteContent */
+/** @typedef {import('../types').SiteStatus} SiteStatus */
 
-const SiteDataContext = createContext(null)
+// Site content lives in Supabase (one shared copy for every visitor).
+// status: 'loading' -> 'ready'. If the database can't be reached:
+//   'cached' -> the last real content this browser saw is shown (editing paused)
+//   'error'  -> no copy available; a "couldn't load" message is shown
+
+/**
+ * What `useSiteData()` returns.
+ * @typedef {object} SiteDataValue
+ * @property {SiteContent | null} data   null only while loading or when nothing could be loaded.
+ * @property {SiteStatus} status
+ * @property {boolean} ready              Loading finished (content may be live or cached).
+ * @property {boolean} offline            Showing the cached copy; editing is paused.
+ * @property {() => Promise<void>} reload
+ * @property {(patch: Partial<import('../types').Profile>) => Promise<void>} updateProfile
+ * @property {(stage: Omit<import('../types').Stage, 'id'>) => Promise<void>} addStage
+ * @property {(id: string, patch: Partial<import('../types').Stage>) => Promise<void>} updateStage
+ * @property {(id: string) => Promise<void>} deleteStage
+ * @property {(id: string, dir: -1 | 1) => Promise<void>} moveStage
+ * @property {(cert: Omit<import('../types').Cert, 'id'>) => Promise<void>} addCert
+ * @property {(id: string, patch: Partial<import('../types').Cert>) => Promise<void>} updateCert
+ * @property {(id: string) => Promise<void>} deleteCert
+ * @property {(project: Omit<import('../types').Project, 'id'>) => Promise<void>} addProject
+ * @property {(id: string, patch: Partial<import('../types').Project>) => Promise<void>} updateProject
+ * @property {(id: string) => Promise<void>} deleteProject
+ */
+
+const SiteDataContext = createContext(/** @type {SiteDataValue | null} */ (null))
 
 const OFFLINE = "Can't save right now: the site couldn't reach the database. Reload and try again."
 
 export function SiteDataProvider({ children }) {
-  const [data, setData] = useState(null)
-  const [status, setStatus] = useState('loading')
+  const [data, setData] = useState(/** @type {SiteContent | null} */ (null))
+  const [status, setStatus] = useState(/** @type {SiteStatus} */ ('loading'))
   const dataRef = useRef(data)
   dataRef.current = data
   const statusRef = useRef(status)
   statusRef.current = status
 
   const reload = useCallback(async () => {
-    if (!isSupabaseConfigured) {
-      setData(SAMPLE_DATA)
-      setStatus('fallback')
-      return
-    }
     try {
+      if (!isSupabaseConfigured) throw new Error('Supabase connection settings are missing.')
       const fresh = await api.loadSite()
       setData(fresh)
       setStatus('ready')
     } catch (err) {
       console.error('Loading site content failed:', err)
-      setData((d) => d ?? SAMPLE_DATA)
-      setStatus('fallback')
+      const cached = dataRef.current ?? loadCachedContent()
+      setData(cached)
+      setStatus(cached ? 'cached' : 'error')
     }
   }, [])
+
+  // Keep a backup copy of the latest real content (also after every successful edit).
+  useEffect(() => {
+    if (status === 'ready' && data) saveCachedContent(data)
+  }, [data, status])
 
   useEffect(() => {
     reload()
@@ -46,12 +75,35 @@ export function SiteDataProvider({ children }) {
     }
   }, [reload])
 
-  /** Run a write against the database, then apply the result locally. */
-  const write = useCallback(async (fn) => {
-    if (statusRef.current !== 'ready') throw new Error(OFFLINE)
-    const apply = await fn(dataRef.current)
-    setData((d) => ({ ...apply(d), updatedAt: new Date().toISOString() }))
+  /** Re-read everything from the database without changing the page status. */
+  const resync = useCallback(async () => {
+    try {
+      setData(await api.loadSite())
+    } catch (err) {
+      console.error('Re-syncing site content after a failed save also failed:', err)
+    }
   }, [])
+
+  /**
+   * Run a write against the database, then apply the result locally.
+   * Some actions take several steps (e.g. create a stage, then save the order).
+   * If any step fails, the database may hold part of the change, so the content
+   * is reloaded to make the screen match what's really stored, and the error is
+   * passed on to the form/toast.
+   */
+  const write = useCallback(
+    async (fn) => {
+      if (statusRef.current !== 'ready') throw new Error(OFFLINE)
+      try {
+        const apply = await fn(dataRef.current)
+        setData((d) => ({ ...apply(d), updatedAt: new Date().toISOString() }))
+      } catch (err) {
+        await resync()
+        throw err
+      }
+    },
+    [resync],
+  )
 
   const actions = useMemo(
     () => ({
@@ -65,13 +117,9 @@ export function SiteDataProvider({ children }) {
 
       addStage: (stage) =>
         write(async (d) => {
-          // Insert in chronological position; the owner can reorder afterwards (R-7).
-          let idx = d.stages.findIndex((s) => (s.start || '9999') > (stage.start || '9999'))
-          if (idx === -1) idx = d.stages.length
+          const idx = chronologicalIndex(d.stages, stage.start)
           const created = await api.createStage(stage, idx)
-          const ordered = [...d.stages]
-          ordered.splice(idx, 0, created)
-          const stages = await api.saveStageOrder(ordered)
+          const stages = await api.saveStageOrder(insertAt(d.stages, idx, created))
           return (cur) => ({ ...cur, stages })
         }),
       updateStage: (id, patch) =>
@@ -89,11 +137,12 @@ export function SiteDataProvider({ children }) {
         }),
       moveStage: (id, dir) =>
         write(async (d) => {
-          const ordered = [...d.stages]
-          const i = ordered.findIndex((s) => s.id === id)
-          const j = i + dir
-          if (i < 0 || j < 0 || j >= ordered.length) return (cur) => cur
-          ;[ordered[i], ordered[j]] = [ordered[j], ordered[i]]
+          const ordered = moveItem(
+            d.stages,
+            d.stages.findIndex((s) => s.id === id),
+            dir,
+          )
+          if (!ordered) return (cur) => cur
           const stages = await api.saveStageOrder(ordered)
           return (cur) => ({ ...cur, stages })
         }),
@@ -119,8 +168,7 @@ export function SiteDataProvider({ children }) {
 
       addProject: (project) =>
         write(async (d) => {
-          const position = d.projects.reduce((m, p) => Math.max(m, p.position ?? 0), -1) + 1
-          const created = await api.createProject(project, position)
+          const created = await api.createProject(project, nextPosition(d.projects))
           return (cur) => ({ ...cur, projects: [...cur.projects, created] })
         }),
       updateProject: (id, patch) =>
@@ -138,12 +186,13 @@ export function SiteDataProvider({ children }) {
   )
 
   const value = useMemo(
-    () => ({ data, status, ready: status !== 'loading', offline: status === 'fallback', ...actions }),
+    () => ({ data, status, ready: status !== 'loading', offline: status === 'cached', ...actions }),
     [data, status, actions],
   )
   return <SiteDataContext.Provider value={value}>{children}</SiteDataContext.Provider>
 }
 
+/** @returns {SiteDataValue} */
 export function useSiteData() {
   const ctx = useContext(SiteDataContext)
   if (!ctx) throw new Error('useSiteData must be used inside SiteDataProvider')

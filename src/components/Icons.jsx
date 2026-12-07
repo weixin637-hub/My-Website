@@ -41,5 +41,3 @@ export const IconGithub = make(<path d="M9 19c-4 1.3-4-2-6-2.5m12 4.5v-3.5c0-1 .
 export const IconLinkedin = make(<><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 10v7" /><path d="M8 7v.01" /><path d="M12 17v-4a2 2 0 0 1 4 0v4" /><path d="M12 10v7" /></>)
 export const IconMail = make(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 6.5L12 13l8.5-6.5" /></>)
 export const IconSpark = make(<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />)
-export const IconCheck = make(<path d="M5 12.5l4.5 4.5L19 7.5" />)
-export const IconSort = make(<><path d="M7 4v16" /><path d="M3.5 7.5L7 4l3.5 3.5" /><path d="M17 20V4" /><path d="M13.5 16.5L17 20l3.5-3.5" /></>)

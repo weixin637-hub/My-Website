@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react'
-import { ACCEPTED_IMAGE_TYPES, processImage, validateImageFile } from '../lib/image'
+import { ACCEPTED_IMAGE_TYPES, processImage, validateImageFile } from '../utils/image'
+import { LIMITS } from '../utils/validation'
 import { IconImage, IconTrash } from './Icons'
 
 /**
@@ -103,7 +104,7 @@ export default function ImagePicker({
                 className="field"
                 value={alt || ''}
                 onChange={(e) => onAltChange(e.target.value)}
-                maxLength={150}
+                maxLength={LIMITS.imageAlt}
                 placeholder="e.g. Certificate with a gold seal"
               />
             </div>

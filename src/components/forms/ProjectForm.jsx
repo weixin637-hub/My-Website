@@ -1,7 +1,8 @@
-import { useState } from 'react'
 import Modal from '../Modal'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useToast } from '../../store/ToastContext'
+import { LIMITS, MESSAGES, isOptionalHttpUrl } from '../../utils/validation'
+import { useDialogForm } from '../../hooks/useDialogForm'
 
 const EMPTY = { name: '', description: '', link: '' }
 
@@ -9,28 +10,16 @@ const EMPTY = { name: '', description: '', link: '' }
 export default function ProjectForm({ open, onClose, project }) {
   const { addProject, updateProject } = useSiteData()
   const toast = useToast()
-  const [form, setForm] = useState(EMPTY)
-  const [errors, setErrors] = useState({})
-  const [saving, setSaving] = useState(false)
-  const [openedFor, setOpenedFor] = useState(undefined)
-
-  const key = open ? project?.id || 'new' : undefined
-  if (key !== openedFor) {
-    setOpenedFor(key)
-    if (open) {
-      setForm(project ? { ...EMPTY, ...project } : EMPTY)
-      setErrors({})
-    }
-  }
-
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const { form, set, errors, setErrors, saving, setSaving } = useDialogForm(open, project?.id || 'new', () =>
+    project ? { ...EMPTY, ...project } : EMPTY,
+  )
 
   const submit = async (e) => {
     e.preventDefault()
     const errs = {}
     if (!form.name.trim()) errs.name = 'Project name is required.'
-    if (form.description.length > 500) errs.description = 'Keep the description to 500 characters or fewer.'
-    if (form.link && !/^https?:\/\/\S+$/i.test(form.link.trim())) errs.link = 'Enter a full URL starting with https://'
+    if (form.description.length > LIMITS.projectDescription) errs.description = MESSAGES.tooLong(LIMITS.projectDescription)
+    if (!isOptionalHttpUrl(form.link)) errs.link = MESSAGES.url
     setErrors(errs)
     if (Object.keys(errs).length) return
 
@@ -59,7 +48,7 @@ export default function ProjectForm({ open, onClose, project }) {
             id="pj-name"
             className="field"
             value={form.name}
-            maxLength={80}
+            maxLength={LIMITS.projectName}
             onChange={(e) => set('name', e.target.value)}
             aria-invalid={!!errors.name}
           />
@@ -73,7 +62,7 @@ export default function ProjectForm({ open, onClose, project }) {
             id="pj-desc"
             className="field min-h-32 resize-y"
             value={form.description}
-            maxLength={500}
+            maxLength={LIMITS.projectDescription}
             onChange={(e) => set('description', e.target.value)}
             aria-invalid={!!errors.description}
           />
