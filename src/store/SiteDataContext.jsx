@@ -10,7 +10,8 @@ const STORAGE_KEY = 'weixin-site-data-v1'
 async function load() {
   try {
     const stored = await get(STORAGE_KEY)
-    if (stored && stored.version === SAMPLE_DATA.version) return stored
+    // Sections added after content was first saved (e.g. projects) fall back to the samples.
+    if (stored && stored.version === SAMPLE_DATA.version) return { ...SAMPLE_DATA, ...stored }
   } catch {
     /* IndexedDB unavailable (e.g. private mode): fall back to sample data */
   }
@@ -91,6 +92,11 @@ export function SiteDataProvider({ children }) {
       updateCert: (id, patch) =>
         commit((d) => ({ ...d, certs: d.certs.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
       deleteCert: (id) => commit((d) => ({ ...d, certs: d.certs.filter((c) => c.id !== id) })),
+
+      addProject: (project) => commit((d) => ({ ...d, projects: [...d.projects, { ...project, id: uid('project') }] })),
+      updateProject: (id, patch) =>
+        commit((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+      deleteProject: (id) => commit((d) => ({ ...d, projects: d.projects.filter((p) => p.id !== id) })),
 
       resetToSample: () => commit(() => SAMPLE_DATA),
     }),

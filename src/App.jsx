@@ -13,6 +13,7 @@ import NotFound from './pages/NotFound'
 // The 3D pages pull in three.js, so they load on demand.
 const Roadmap = lazy(() => import('./pages/Roadmap'))
 const Certifications = lazy(() => import('./pages/Certifications'))
+const Projects = lazy(() => import('./pages/Projects'))
 
 function PageLoader() {
   return (
@@ -48,6 +49,7 @@ export default function App() {
                   <Route path="/" element={<Home />} />
                   <Route path="/roadmap" element={<Roadmap />} />
                   <Route path="/certifications" element={<Certifications />} />
+                  <Route path="/projects" element={<Projects />} />
                   <Route path="/admin/login" element={<AdminLogin />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

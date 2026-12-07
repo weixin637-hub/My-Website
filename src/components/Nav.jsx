@@ -10,6 +10,7 @@ const LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/roadmap', label: 'Roadmap' },
   { to: '/certifications', label: 'Certifications' },
+  { to: '/projects', label: 'Projects' },
 ]
 
 function EditToggle({ compact = false }) {
