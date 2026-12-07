@@ -365,6 +365,11 @@ export class ProjectVortex extends OrbitNodeScene {
     }))
   }
 
+  /** Generic name used by OrbitSceneView. */
+  setItems(projects) {
+    this.setProjects(projects)
+  }
+
   /** Opening a project makes the core pulse outward (as in the reference video). */
   onNodeOpened() {
     this.pulseStart = this.time

@@ -10,8 +10,11 @@
  * This file has no runtime code apart from the constant lists below.
  */
 
-/** Allowed roadmap stage statuses (mirrors the CHECK constraint in 01_schema.sql). */
-export const STAGE_STATUSES = /** @type {const} */ (['completed', 'current', 'future'])
+/** Roadmap stage statuses by name; use these instead of typing the strings. */
+export const STAGE_STATUS = /** @type {const} */ ({ COMPLETED: 'completed', CURRENT: 'current', FUTURE: 'future' })
+
+/** Allowed roadmap stage statuses in display order (mirrors the CHECK constraint in 01_schema.sql). */
+export const STAGE_STATUSES = /** @type {const} */ ([STAGE_STATUS.COMPLETED, STAGE_STATUS.CURRENT, STAGE_STATUS.FUTURE])
 
 /** Loading state of the site content (see SiteDataContext). */
 export const SITE_STATUSES = /** @type {const} */ (['loading', 'ready', 'cached', 'error'])

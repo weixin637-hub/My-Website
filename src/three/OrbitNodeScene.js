@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { makeGlowTexture } from './textures'
+import { createNodeLabel } from './labels'
 
 /**
  * Shared base for the orbit-style 3D pages (certificate galaxy, projects vortex).
@@ -176,29 +177,15 @@ export class OrbitNodeScene {
 
   /** @param {NodeDescriptor} d @param {THREE.Color} color */
   createLabel(d, color) {
-    const label = document.createElement('button')
-    label.type = 'button'
-    label.className = this.nodeOptions.className
-    label.setAttribute('aria-label', d.ariaLabel)
-    const dot = document.createElement('span')
-    dot.className = 'galaxy-label-dot'
-    dot.style.background = `#${color.getHexString()}`
-    const text = document.createElement('span')
-    text.className = 'galaxy-label-text'
-    const title = document.createElement('span')
-    title.className = 'galaxy-label-title'
-    title.textContent = d.title
-    text.appendChild(title)
-    if (d.subtitle) {
-      const sub = document.createElement('span')
-      sub.className = 'galaxy-label-sub'
-      sub.textContent = d.subtitle
-      text.appendChild(sub)
-    }
-    label.append(dot, text)
-    label.addEventListener('click', () => this.select(d.id))
-    label.addEventListener('focus', () => this.focusNode(d.id, false))
-    return label
+    return createNodeLabel({
+      title: d.title,
+      subtitle: d.subtitle,
+      ariaLabel: d.ariaLabel,
+      color: `#${color.getHexString()}`,
+      className: this.nodeOptions.className,
+      onClick: () => this.select(d.id),
+      onFocus: () => this.focusNode(d.id, false),
+    })
   }
 
   clearNodes() {

@@ -179,6 +179,11 @@ export class CertGalaxy extends OrbitNodeScene {
     })
   }
 
+  /** Generic name used by OrbitSceneView. */
+  setItems(certs) {
+    this.setCerts(certs)
+  }
+
   update(dt, t) {
     if (!this.reducedMotion && !this.paused) {
       this.galaxy.rotation.y += dt * 0.035

@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 import { makeBubbleTexture, makeFlareTexture, makeGlowTexture, makeNebulaTexture } from './textures'
+import { STAGE_STATUS } from '../types'
+import { createPlanetLabel } from './labels'
+import { JourneyInput } from './JourneyInput'
 import {
   GLOBE_THEMES,
   bubbleFragment,
@@ -69,7 +72,7 @@ export class PlanetJourney {
     this.glowTex = makeGlowTexture('rgba(255,255,255,0.9)', 'rgba(255,255,255,0.25)', 256)
     this.flareTex = makeFlareTexture()
 
-    this.bindInput()
+    this.input = new JourneyInput(el, this)
     this.resizeObserver = new ResizeObserver(() => this.resize())
     this.resizeObserver.observe(container)
 
@@ -185,7 +188,7 @@ export class PlanetJourney {
   buildPath() {
     if (!this.curve) return
     const n = this.stages.length
-    const firstFuture = this.stages.findIndex((s) => s.status === 'future')
+    const firstFuture = this.stages.findIndex((s) => s.status === STAGE_STATUS.FUTURE)
     // Solid path through the past/present, dashed into future goals (R-9).
     const splitT = firstFuture <= 0 ? (firstFuture === 0 ? 0 : 1) : (firstFuture - 1) / (n - 1)
 
@@ -211,7 +214,7 @@ export class PlanetJourney {
   buildGlobe(stage, i) {
     const theme = GLOBE_THEMES[i % GLOBE_THEMES.length]
     const radius = 1.25 + ((i * 37) % 5) * 0.1
-    const isFuture = stage.status === 'future'
+    const isFuture = stage.status === STAGE_STATUS.FUTURE
     const opacity = isFuture ? 0.6 : 1
 
     const group = new THREE.Group()
@@ -348,7 +351,7 @@ export class PlanetJourney {
     group.add(glow)
 
     let ring = null
-    if (stage.status === 'current') {
+    if (stage.status === STAGE_STATUS.CURRENT) {
       ring = new THREE.Mesh(
         this.track(new THREE.RingGeometry(radius * 1.55, radius * 2.2, 128)),
         this.track(
@@ -384,114 +387,18 @@ export class PlanetJourney {
     }
 
     // HTML label (keyboard accessible)
-    const label = document.createElement('button')
-    label.type = 'button'
-    label.className = 'scene-label planet-label'
-    label.setAttribute('aria-label', `${stage.label}: ${stage.school}. Open details`)
-    const title = document.createElement('span')
-    title.className = 'planet-label-title'
-    title.textContent = stage.label
-    const sub = document.createElement('span')
-    sub.className = 'planet-label-sub'
-    sub.textContent = stage.school
-    label.append(title, sub)
-    label.addEventListener('click', () => {
-      this.goTo(i)
-      this.onSelect?.(i)
+    const label = createPlanetLabel({
+      title: stage.label,
+      subtitle: stage.school,
+      ariaLabel: `${stage.label}: ${stage.school}. Open details`,
+      onClick: () => {
+        this.goTo(i)
+        this.onSelect?.(i)
+      },
     })
     this.labelLayer.appendChild(label)
 
     this.planets.push({ group, spin, mesh, bubble, glow, ring, label, radius, isFuture, uniforms: shared })
-  }
-
-  // ---------- input: scroll / pinch to zoom, drag to travel ----------
-
-  bindInput() {
-    const el = this.renderer.domElement
-    this.drag = null
-    this.touches = new Map()
-    this.pinch = null
-
-    this.onWheel = (e) => {
-      if (!this.stages.length) return
-      e.preventDefault()
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1
-      // Scroll down = zoom out, scroll up = zoom in. Ctrl+wheel is a trackpad pinch.
-      const speed = e.ctrlKey ? 0.006 : 0.0012
-      this.zoomBy(e.deltaY * unit * speed)
-    }
-
-    this.onDown = (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return
-      if (e.pointerType === 'touch') {
-        this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-        if (this.touches.size === 2) {
-          // Second finger: switch from travelling to pinch-zooming.
-          const [a, b] = [...this.touches.values()]
-          this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }
-          if (this.drag) this.targetP = this.clampP(Math.round(this.drag.startP))
-          this.drag = null
-          return
-        }
-      }
-      this.drag = { x: e.clientX, y: e.clientY, startP: this.targetP, moved: 0, lastX: e.clientX, lastT: performance.now(), v: 0 }
-      el.style.cursor = 'grabbing'
-    }
-    this.onMove = (e) => {
-      if (this.touches.has(e.pointerId)) {
-        this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-        if (this.pinch && this.touches.size >= 2) {
-          const [a, b] = [...this.touches.values()]
-          const d = Math.hypot(a.x - b.x, a.y - b.y)
-          // Fingers apart = zoom in, together = zoom out.
-          this.zoomBy((this.pinch.d - d) * 0.004)
-          this.pinch.d = d
-          return
-        }
-      }
-      if (!this.drag) {
-        if (e.pointerType === 'mouse' && e.target === el) el.style.cursor = this.pick(e) != null ? 'pointer' : 'grab'
-        return
-      }
-      const d = this.drag
-      const dx = e.clientX - d.x
-      d.moved = Math.max(d.moved, Math.hypot(dx, e.clientY - d.y))
-      const now = performance.now()
-      d.v = (e.clientX - d.lastX) / Math.max(1, now - d.lastT)
-      d.lastX = e.clientX
-      d.lastT = now
-      // Dragging ~45% of the width moves one planet.
-      const perPlanet = Math.max(220, this.container.clientWidth * 0.45)
-      this.targetP = this.clampP(d.startP - dx / perPlanet)
-    }
-    this.onUp = (e) => {
-      if (this.touches.delete(e.pointerId) && this.pinch) {
-        if (this.touches.size < 2) this.pinch = null
-        return
-      }
-      const d = this.drag
-      this.drag = null
-      el.style.cursor = 'grab'
-      if (!d) return
-      if (d.moved < 6) {
-        const hit = this.pick(e)
-        if (hit != null) {
-          this.goTo(hit)
-          this.onSelect?.(hit)
-        }
-        return
-      }
-      // Flick carries momentum to the next planet; otherwise snap to the nearest.
-      const recent = performance.now() - d.lastT < 80
-      const fling = recent ? THREE.MathUtils.clamp(-d.v * 0.9, -1, 1) : 0
-      this.targetP = this.clampP(Math.round(this.targetP + fling))
-    }
-
-    el.addEventListener('wheel', this.onWheel, { passive: false })
-    el.addEventListener('pointerdown', this.onDown)
-    window.addEventListener('pointermove', this.onMove)
-    window.addEventListener('pointerup', this.onUp)
-    window.addEventListener('pointercancel', this.onUp)
   }
 
   clampP(v) {
@@ -625,11 +532,7 @@ export class PlanetJourney {
     cancelAnimationFrame(this.raf)
     this.resizeObserver.disconnect()
     const el = this.renderer.domElement
-    el.removeEventListener('wheel', this.onWheel)
-    el.removeEventListener('pointerdown', this.onDown)
-    window.removeEventListener('pointermove', this.onMove)
-    window.removeEventListener('pointerup', this.onUp)
-    window.removeEventListener('pointercancel', this.onUp)
+    this.input.dispose()
     this.clearWorld()
     this.glowTex.dispose()
     this.flareTex.dispose()

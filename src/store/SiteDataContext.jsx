@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { isSupabaseConfigured } from '../lib/supabase'
 import { loadCachedContent, saveCachedContent } from '../lib/contentCache'
 import * as api from '../lib/siteApi'
+import { chronologicalIndex, insertAt, moveItem, nextPosition } from '../lib/siteRules'
 
 /** @typedef {import('../types').SiteContent} SiteContent */
 /** @typedef {import('../types').SiteStatus} SiteStatus */
@@ -116,13 +117,9 @@ export function SiteDataProvider({ children }) {
 
       addStage: (stage) =>
         write(async (d) => {
-          // Insert in chronological position; the owner can reorder afterwards (R-7).
-          let idx = d.stages.findIndex((s) => (s.start || '9999') > (stage.start || '9999'))
-          if (idx === -1) idx = d.stages.length
+          const idx = chronologicalIndex(d.stages, stage.start)
           const created = await api.createStage(stage, idx)
-          const ordered = [...d.stages]
-          ordered.splice(idx, 0, created)
-          const stages = await api.saveStageOrder(ordered)
+          const stages = await api.saveStageOrder(insertAt(d.stages, idx, created))
           return (cur) => ({ ...cur, stages })
         }),
       updateStage: (id, patch) =>
@@ -140,11 +137,12 @@ export function SiteDataProvider({ children }) {
         }),
       moveStage: (id, dir) =>
         write(async (d) => {
-          const ordered = [...d.stages]
-          const i = ordered.findIndex((s) => s.id === id)
-          const j = i + dir
-          if (i < 0 || j < 0 || j >= ordered.length) return (cur) => cur
-          ;[ordered[i], ordered[j]] = [ordered[j], ordered[i]]
+          const ordered = moveItem(
+            d.stages,
+            d.stages.findIndex((s) => s.id === id),
+            dir,
+          )
+          if (!ordered) return (cur) => cur
           const stages = await api.saveStageOrder(ordered)
           return (cur) => ({ ...cur, stages })
         }),
@@ -170,8 +168,7 @@ export function SiteDataProvider({ children }) {
 
       addProject: (project) =>
         write(async (d) => {
-          const position = d.projects.reduce((m, p) => Math.max(m, p.position ?? 0), -1) + 1
-          const created = await api.createProject(project, position)
+          const created = await api.createProject(project, nextPosition(d.projects))
           return (cur) => ({ ...cur, projects: [...cur.projects, created] })
         }),
       updateProject: (id, patch) =>

@@ -3,9 +3,7 @@ import Modal from '../Modal'
 import ImagePicker from '../ImagePicker'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useToast } from '../../store/ToastContext'
-
-const isUrl = (v) => !v || /^https?:\/\/\S+$/i.test(v)
-const isEmail = (v) => !v || /^\S+@\S+\.\S+$/.test(v)
+import { LIMITS, MESSAGES, isOptionalEmail, isOptionalHttpUrl } from '../../lib/validation'
 
 export default function ProfileForm({ open, onClose }) {
   const { data, updateProfile } = useSiteData()
@@ -33,9 +31,9 @@ export default function ProfileForm({ open, onClose }) {
     const errs = {}
     if (!form.name.trim()) errs.name = 'Name is required.'
     if (!form.tagline.trim()) errs.tagline = 'Tagline is required.'
-    if (!isUrl(form.links.linkedin)) errs.linkedin = 'Enter a full URL starting with https://'
-    if (!isUrl(form.links.github)) errs.github = 'Enter a full URL starting with https://'
-    if (!isEmail(form.links.email)) errs.email = 'Enter a valid email address.'
+    if (!isOptionalHttpUrl(form.links.linkedin)) errs.linkedin = MESSAGES.url
+    if (!isOptionalHttpUrl(form.links.github)) errs.github = MESSAGES.url
+    if (!isOptionalEmail(form.links.email)) errs.email = MESSAGES.email
     setErrors(errs)
     if (Object.keys(errs).length) return
 
@@ -107,8 +105,8 @@ export default function ProfileForm({ open, onClose }) {
           square
           round
         />
-        {text('name', 'Name', { maxLength: 60 })}
-        {text('tagline', 'Tagline', { maxLength: 100 })}
+        {text('name', 'Name', { maxLength: LIMITS.profileName })}
+        {text('tagline', 'Tagline', { maxLength: LIMITS.tagline })}
         <fieldset className="grid gap-4 sm:grid-cols-3">
           <legend className="field-label mb-3">Quick links (leave empty to hide)</legend>
           {link('linkedin', 'LinkedIn URL', 'https://linkedin.com/in/…')}

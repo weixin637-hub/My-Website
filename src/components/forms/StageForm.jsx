@@ -4,7 +4,9 @@ import ImagePicker from '../ImagePicker'
 import RichTextEditor from '../RichTextEditor'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useToast } from '../../store/ToastContext'
-import { textLength } from '../../lib/format'
+import { STATUS_LABEL, textLength } from '../../lib/format'
+import { STAGE_STATUS, STAGE_STATUSES } from '../../types'
+import { LIMITS, MESSAGES } from '../../lib/validation'
 
 const EMPTY = {
   label: '',
@@ -13,7 +15,7 @@ const EMPTY = {
   start: '',
   end: '',
   endPresent: false,
-  status: 'completed',
+  status: STAGE_STATUS.COMPLETED,
   description: '',
   image: null,
   imageAlt: '',
@@ -46,7 +48,7 @@ export default function StageForm({ open, onClose, stage, onSaved }) {
     if (!form.school.trim()) errs.school = 'School / institution is required.'
     if (!form.start) errs.start = 'Start month is required.'
     if (form.end && form.start && !form.endPresent && form.end < form.start) errs.end = 'End must be after the start.'
-    if (textLength(form.description) > 1000) errs.description = 'Keep the description to 1,000 characters or fewer.'
+    if (textLength(form.description) > LIMITS.stageDescription) errs.description = MESSAGES.tooLong(LIMITS.stageDescription)
     setErrors(errs)
     if (Object.keys(errs).length) return
 
@@ -99,20 +101,22 @@ export default function StageForm({ open, onClose, stage, onSaved }) {
     <Modal open={open} onClose={onClose} title={stage ? 'Edit stage' : 'Add a stage'}>
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <div className="grid gap-5 sm:grid-cols-2">
-          {input('label', 'Stage label', { maxLength: 40, required: true, placeholder: 'e.g. Secondary School' })}
+          {input('label', 'Stage label', { maxLength: LIMITS.stageLabel, required: true, placeholder: 'e.g. Secondary School' })}
           <div>
             <label htmlFor="sf-status" className="field-label">
               Status <span className="text-accent-soft">*</span>
             </label>
             <select id="sf-status" className="field" value={form.status} onChange={(e) => set('status', e.target.value)}>
-              <option value="completed">Completed</option>
-              <option value="current">Current</option>
-              <option value="future">Future goal</option>
+              {STAGE_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABEL[s]}
+                </option>
+              ))}
             </select>
           </div>
         </div>
-        {input('school', 'School / institution', { maxLength: 80, required: true })}
-        {input('course', 'Course / programme', { maxLength: 100, placeholder: 'e.g. Diploma in Applied AI & Analytics' })}
+        {input('school', 'School / institution', { maxLength: LIMITS.stageSchool, required: true })}
+        {input('course', 'Course / programme', { maxLength: LIMITS.stageCourse, placeholder: 'e.g. Diploma in Applied AI & Analytics' })}
         <div className="grid gap-5 sm:grid-cols-2">
           {input('start', 'Start', { type: 'month', required: true })}
           <div>
@@ -144,7 +148,7 @@ export default function StageForm({ open, onClose, stage, onSaved }) {
           label="Description"
           value={form.description}
           onChange={(v) => set('description', v)}
-          maxLength={1000}
+          maxLength={LIMITS.stageDescription}
           error={errors.description}
         />
         <ImagePicker

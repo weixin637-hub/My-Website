@@ -3,6 +3,7 @@ import Modal from '../Modal'
 import ImagePicker from '../ImagePicker'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useToast } from '../../store/ToastContext'
+import { LIMITS, MESSAGES, isOptionalHttpUrl } from '../../lib/validation'
 
 const EMPTY = { name: '', image: null, imageAlt: '', issuer: '', date: '', link: '', description: '' }
 
@@ -31,10 +32,10 @@ export default function CertForm({ open, onClose, cert }) {
     e.preventDefault()
     const errs = {}
     if (!form.name.trim()) errs.name = 'Certificate name is required.'
-    else if (form.name.length > 100) errs.name = 'Keep the name to 100 characters or fewer.'
+    else if (form.name.length > LIMITS.certName) errs.name = MESSAGES.tooLong(LIMITS.certName)
     if (!form.image) errs.image = 'Please upload an image of the certificate or badge.'
-    if (form.link && !/^https?:\/\/\S+$/i.test(form.link.trim())) errs.link = 'Enter a full URL starting with https://'
-    if (form.description.length > 300) errs.description = 'Keep the description to 300 characters or fewer.'
+    if (!isOptionalHttpUrl(form.link)) errs.link = MESSAGES.url
+    if (form.description.length > LIMITS.certDescription) errs.description = MESSAGES.tooLong(LIMITS.certDescription)
     setErrors(errs)
     if (Object.keys(errs).length) return
 
@@ -81,7 +82,7 @@ export default function CertForm({ open, onClose, cert }) {
             id="cf-name"
             className="field"
             value={form.name}
-            maxLength={100}
+            maxLength={LIMITS.certName}
             onChange={(e) => set('name', e.target.value)}
             aria-invalid={!!errors.name}
           />
@@ -96,7 +97,7 @@ export default function CertForm({ open, onClose, cert }) {
               id="cf-issuer"
               className="field"
               value={form.issuer}
-              maxLength={80}
+              maxLength={LIMITS.certIssuer}
               onChange={(e) => set('issuer', e.target.value)}
               placeholder="e.g. AWS, Google, Coursera, RP"
             />
@@ -130,7 +131,7 @@ export default function CertForm({ open, onClose, cert }) {
             id="cf-desc"
             className="field min-h-24 resize-y"
             value={form.description}
-            maxLength={300}
+            maxLength={LIMITS.certDescription}
             onChange={(e) => set('description', e.target.value)}
             aria-invalid={!!errors.description}
           />

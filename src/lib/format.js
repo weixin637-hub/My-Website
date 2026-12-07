@@ -48,6 +48,7 @@ export function textLength(html) {
   return (div.textContent || '').trim().length
 }
 
+/** Display name for each roadmap stage status. @type {Record<import('../types').StageStatus, string>} */
 export const STATUS_LABEL = {
   completed: 'Completed',
   current: 'Current',

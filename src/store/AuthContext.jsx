@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import { MESSAGES, isEmail } from '../lib/validation'
 
 // Owner sign-in via Supabase Auth (email + password). Public sign-ups are
 // switched off in Supabase, so the only account that can sign in is the owner.
@@ -20,10 +21,28 @@ function friendlyError(error) {
   return 'Sign-in failed. Please try again.'
 }
 
+/**
+ * Ask the database whether the signed-in account is the site owner, using the
+ * same is_site_owner() rule that protects every write (supabase/02_security.sql),
+ * so the owner's ID lives in one place only.
+ * @returns {Promise<boolean>}
+ */
+async function checkIsOwner() {
+  if (!supabase) return false
+  const { data, error } = await supabase.rpc('is_site_owner')
+  if (error) {
+    console.error('[auth] Owner check failed:', error)
+    return false
+  }
+  return data === true
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [ready, setReady] = useState(!isSupabaseConfigured)
   const [editMode, setEditMode] = useState(false)
+  /** Account ID the database confirmed as the owner (null = not confirmed). */
+  const [ownerId, setOwnerId] = useState(null)
 
   useEffect(() => {
     // Remove the old placeholder-login flag from earlier front-end-only versions.
@@ -53,12 +72,35 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  // Whenever the signed-in account changes, confirm with the database that it is the owner.
+  const userId = session?.user?.id ?? null
+  useEffect(() => {
+    if (!userId) {
+      setOwnerId(null)
+      return undefined
+    }
+    let alive = true
+    checkIsOwner()
+      .then((ok) => {
+        if (alive) setOwnerId(ok ? userId : null)
+      })
+      .catch((err) => console.error('[auth] Owner check failed:', err))
+    return () => {
+      alive = false
+    }
+  }, [userId])
+
   const login = useCallback(async (email, password) => {
     if (!supabase) throw new Error("Sign-in isn't set up on this site yet.")
-    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid email address.')
+    if (!isEmail(email)) throw new Error(MESSAGES.email)
     if (!password) throw new Error('Enter your password.')
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(friendlyError(error))
+    // Only the owner account may use edit mode; anyone else is signed straight out again.
+    if (!(await checkIsOwner())) {
+      await supabase.auth.signOut().catch((e) => console.error('[auth] Sign-out after failed owner check failed:', e))
+      throw new Error("This account isn't allowed to edit this site.")
+    }
     setEditMode(true)
   }, [])
 
@@ -76,7 +118,8 @@ export function AuthProvider({ children }) {
     setSession(null)
   }, [])
 
-  const isOwner = Boolean(session)
+  // Edit controls need a session the database has confirmed as the owner's.
+  const isOwner = Boolean(userId) && ownerId === userId
   const value = useMemo(
     () => ({
       ready,
