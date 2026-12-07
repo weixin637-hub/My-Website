@@ -1,0 +1,16 @@
+import { createClient } from '@supabase/supabase-js'
+
+// Public connection settings (safe in front-end code: Row Level Security on the
+// database decides what each visitor may read or change). Set them in
+// .env.local for local development and in Vercel's Environment Variables for
+// deployments. NEVER put the secret / service_role key here.
+const url = import.meta.env.VITE_SUPABASE_URL
+const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+
+export const isSupabaseConfigured = Boolean(url && publishableKey)
+
+export const supabase = isSupabaseConfigured
+  ? createClient(url, publishableKey, {
+      auth: { persistSession: true, autoRefreshToken: true },
+    })
+  : null
