@@ -3,6 +3,7 @@ import { OrbitNodeScene } from './OrbitNodeScene'
 import { VORTEX_NODE_COLORS } from './palettes'
 import { gauss } from './random'
 import { NebulaSky, Starfield } from './starfield'
+import { SpacetimeGrid } from './spacetimeGrid'
 import { strandVertex, strandFragment, pointVertex, pointFragment, rimVertex, rimFragment } from './shaders/vortex'
 
 /*
@@ -70,6 +71,9 @@ export class ProjectVortex extends OrbitNodeScene {
     this.buildStrands(this.mobile ? 520 : 1100, 48)
     this.buildCore(this.mobile ? 1800 : 3200)
     this.buildDust(this.mobile ? 700 : 1400)
+    // Grid "space-time" floors above and below that curve into the hourglass.
+    this.grid = new SpacetimeGrid({ waist: WAIST, flare: FLARE, halfH: HALF_H, mobile: this.mobile, reducedMotion })
+    this.scene.add(this.grid.group)
     // Background sky, so it isn't plain black: faint purple/blue nebula clouds
     // on a huge sphere, with distant twinkling stars in front of them.
     this.nebula = new NebulaSky({
@@ -319,6 +323,7 @@ export class ProjectVortex extends OrbitNodeScene {
     this.strandMat.uniforms.uTime.value = t
     this.coreMat.uniforms.uTime.value = t
     this.dustMat.uniforms.uTime.value = t
+    this.grid.update(t)
     this.stars.update(dt, t)
     this.nebula.update(dt)
     // Keep the sky centred on the camera. Zooming towards the cursor and panning move
@@ -347,6 +352,7 @@ export class ProjectVortex extends OrbitNodeScene {
   disposeScene() {
     this.stars.dispose()
     this.nebula.dispose()
+    this.grid.dispose()
     ;[this.strandGeo, this.coreGeo, this.gridGeo, this.rimGeo, this.dustGeo].forEach((g) => g.dispose())
     ;[this.strandMat, this.coreMat, this.gridMat, this.rimMat, this.dustMat, this.halo.material].forEach((m) => m.dispose())
   }
