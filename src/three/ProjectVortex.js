@@ -73,7 +73,7 @@ export class ProjectVortex extends OrbitNodeScene {
     // Background sky, so it isn't plain black: faint purple/blue nebula clouds
     // on a huge sphere, with distant twinkling stars in front of them.
     this.nebula = new NebulaSky({
-      radius: 160, // camera can be up to 34 from the centre; far plane is 200
+      radius: 160, // inside the camera's far plane (200); update() keeps it centred on the camera
       colors: ['#5b2a9e', '#2b3f9e', '#9e2f86', '#1d2f7a'],
       opacity: 1,
       brightness: 2.4,
@@ -83,7 +83,7 @@ export class ProjectVortex extends OrbitNodeScene {
     this.stars = new Starfield({
       count: this.mobile ? 1400 : 3000,
       radiusMin: 70,
-      radiusMax: 150, // inside the camera's far plane (200) even at max zoom-out
+      radiusMax: 150, // inside the camera's far plane (200); centred on the camera like the nebula
       pixelRatio: this.pixelRatio,
       reducedMotion,
     })
@@ -321,6 +321,12 @@ export class ProjectVortex extends OrbitNodeScene {
     this.dustMat.uniforms.uTime.value = t
     this.stars.update(dt, t)
     this.nebula.update(dt)
+    // Keep the sky centred on the camera. Zooming towards the cursor and panning move
+    // the camera's focus point away from the centre, and once the camera was more than
+    // 40 from it, the far side of the sky lay beyond the far plane (200) and was clipped,
+    // leaving a black circle around the vortex.
+    this.nebula.mesh.position.copy(this.camera.position)
+    this.stars.points.position.copy(this.camera.position)
 
     // Slow spin of the hourglass; the core keeps turning (paused while a project is open).
     this.strands.rotation.y += dt * 0.06 * this.speed
