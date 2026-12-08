@@ -1,13 +1,16 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { IconArrowRight } from '../Icons'
+import { prefersReducedMotion } from '../../utils/webgl'
 import { rise } from './motion'
+import { SpiralGalaxy } from './spiralGalaxy'
 
 /** Small planet-row illustration for the roadmap card. */
 export function RoadmapArt() {
   const dots = ['#8b5cf6', '#38bdf8', '#f472b6', '#f59e0b']
   return (
-    <div className="relative flex h-32 items-center justify-between px-6" aria-hidden="true">
+    <div className="relative flex h-40 items-center justify-between px-6 sm:h-44" aria-hidden="true">
       <div className="absolute inset-x-10 top-1/2 h-px bg-gradient-to-r from-accent-soft/60 via-accent-soft/40 to-transparent" />
       {dots.map((c, i) => (
         <span
@@ -26,21 +29,53 @@ export function RoadmapArt() {
   )
 }
 
-/** Small spinning-galaxy illustration for the certifications card. */
+/** Sharp, slowly turning spiral galaxy for the certifications card. It spins faster while the card is hovered. */
 export function GalaxyArt() {
+  const canvasRef = useRef(/** @type {HTMLCanvasElement | null} */ (null))
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const galaxy = new SpiralGalaxy(canvas, {
+      count: window.innerWidth < 768 ? 2200 : 3000,
+      reducedMotion: prefersReducedMotion(),
+    })
+    galaxy.resize()
+
+    let onScreen = false
+    const update = () => galaxy.setRunning(onScreen && !document.hidden)
+    const seen = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      update()
+    })
+    seen.observe(canvas)
+    const sized = new ResizeObserver(() => galaxy.resize())
+    sized.observe(canvas)
+    document.addEventListener('visibilitychange', update)
+
+    const card = canvas.closest('a')
+    const hoverOn = () => galaxy.setHover(true)
+    const hoverOff = () => galaxy.setHover(false)
+    card?.addEventListener('pointerenter', hoverOn)
+    card?.addEventListener('pointerleave', hoverOff)
+    card?.addEventListener('focus', hoverOn)
+    card?.addEventListener('blur', hoverOff)
+
+    return () => {
+      seen.disconnect()
+      sized.disconnect()
+      document.removeEventListener('visibilitychange', update)
+      card?.removeEventListener('pointerenter', hoverOn)
+      card?.removeEventListener('pointerleave', hoverOff)
+      card?.removeEventListener('focus', hoverOn)
+      card?.removeEventListener('blur', hoverOff)
+      galaxy.dispose()
+    }
+  }, [])
+
   return (
-    <div className="relative flex h-32 items-center justify-center" aria-hidden="true">
-      <div
-        className="animate-spin-slow h-28 w-28 rounded-full opacity-90 transition-transform duration-500 group-hover:scale-110"
-        style={{
-          background:
-            'radial-gradient(circle, #fff3d6 0 6%, transparent 30%), conic-gradient(from 0deg, transparent, rgb(255 179 107 / 0.7), transparent 25%, rgb(244 114 182 / 0.6), transparent 50%, rgb(139 92 246 / 0.7), transparent 75%, rgb(255 179 107 / 0.5), transparent)',
-          maskImage: 'radial-gradient(circle, #000 35%, transparent 70%)',
-          WebkitMaskImage: 'radial-gradient(circle, #000 35%, transparent 70%)',
-          filter: 'blur(0.5px)',
-        }}
-      />
-      <div className="absolute h-36 w-36 rounded-full bg-accent/20 blur-2xl" />
+    <div className="relative h-40 sm:h-44" aria-hidden="true">
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
     </div>
   )
 }
