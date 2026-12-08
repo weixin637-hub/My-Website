@@ -1,29 +1,69 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { IconArrowRight } from '../Icons'
 import { prefersReducedMotion } from '../../utils/webgl'
 import { rise } from './motion'
+import { canvasSize, drawPlanet } from './planetArt'
 import { SpiralGalaxy } from './spiralGalaxy'
 
-/** Small planet-row illustration for the roadmap card. */
-export function RoadmapArt() {
-  const dots = ['#8b5cf6', '#38bdf8', '#f472b6', '#f59e0b']
+/** @type {{ kind: import('./planetArt').PlanetKind, size: number }[]} */
+const ROADMAP_PLANETS = [
+  { kind: 'mercury', size: 16 },
+  { kind: 'mars', size: 24 },
+  { kind: 'earth', size: 34 },
+  { kind: 'neptune', size: 42 },
+  { kind: 'saturn', size: 48 },
+]
+
+/** One planet, painted once at the screen's pixel density. */
+function Planet({ kind, size, index }) {
+  const ref = useRef(/** @type {HTMLCanvasElement | null} */ (null))
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    drawPlanet(canvas, kind, size)
+    // Repaint if the pixel density changes (browser zoom, or moving to another screen).
+    const query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+    const repaint = () => drawPlanet(canvas, kind, size)
+    query.addEventListener('change', repaint)
+    return () => query.removeEventListener('change', repaint)
+  }, [kind, size])
+  const { width, height } = canvasSize(kind, size)
   return (
-    <div className="relative flex h-40 items-center justify-between px-6 sm:h-44" aria-hidden="true">
-      <div className="absolute inset-x-10 top-1/2 h-px bg-gradient-to-r from-accent-soft/60 via-accent-soft/40 to-transparent" />
-      {dots.map((c, i) => (
-        <span
-          key={c}
-          className="relative rounded-full transition-transform duration-500 group-hover:-translate-y-1.5"
-          style={{
-            width: 22 + i * 10,
-            height: 22 + i * 10,
-            background: `radial-gradient(circle at 30% 30%, #fff 0, ${c} 35%, #120a2a 100%)`,
-            boxShadow: `0 0 30px -4px ${c}`,
-            transitionDelay: `${i * 60}ms`,
-          }}
-        />
+    <canvas
+      ref={ref}
+      className="relative shrink-0 transition-transform duration-500 group-hover:-translate-y-1.5"
+      style={{ width, height, transitionDelay: `${index * 60}ms` }}
+    />
+  )
+}
+
+/** Total width of the row at scale 1, glow and Saturn's rings included. */
+const ROW_WIDTH = ROADMAP_PLANETS.reduce((sum, p) => sum + canvasSize(p.kind, p.size).width, 0)
+
+/** Row of planets, growing left to right, for the roadmap card. They grow with the card, up to 1.5x. */
+export function RoadmapArt() {
+  const rowRef = useRef(/** @type {HTMLDivElement | null} */ (null))
+  const [scale, setScale] = useState(1)
+  useEffect(() => {
+    const row = rowRef.current
+    if (!row) return
+    const fit = () => {
+      // Leave room for the padding and some space between planets; round so small resizes don't repaint.
+      const s = Math.min(1.5, Math.max(0.7, (row.clientWidth - 48) / ROW_WIDTH))
+      setScale(Math.floor(s * 10) / 10)
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={rowRef} className="relative flex h-40 items-center justify-between px-3 sm:h-44 sm:px-5" aria-hidden="true">
+      <div className="absolute inset-x-8 top-1/2 h-px bg-gradient-to-r from-accent-soft/50 via-accent-soft/30 to-transparent" />
+      {ROADMAP_PLANETS.map((p, i) => (
+        <Planet key={p.kind} kind={p.kind} size={Math.round(p.size * scale)} index={i} />
       ))}
     </div>
   )
