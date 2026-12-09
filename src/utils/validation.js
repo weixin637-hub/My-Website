@@ -21,6 +21,8 @@ export const LIMITS = /** @type {const} */ ({
   certDescription: 300,
   projectName: 80,
   projectDescription: 500,
+  skillName: 40,
+  skillCategory: 30,
 })
 
 /** Full web address starting with http:// or https:// (no spaces). */

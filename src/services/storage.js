@@ -64,3 +64,81 @@ export async function saveWithImage(value, folder, save) {
     throw err
   }
 }
+
+// ---------------------------------------------------------------- documents
+// The resume PDF lives in its own bucket, "site-documents", which only accepts
+// PDFs up to 10 MB (supabase/05_skills_resume.sql). The checks below give a
+// clear message before uploading; the bucket enforces the same rules.
+
+const DOC_BUCKET = 'site-documents'
+export const RESUME_MAX_BYTES = 10 * 1024 * 1024
+
+/**
+ * Why a picked file can't be used as the resume, or '' if it's fine.
+ * Reads the first bytes too, so a renamed non-PDF file is caught.
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
+export async function resumeFileProblem(file) {
+  if (!file) return 'Choose a PDF file.'
+  const looksPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+  if (!looksPdf) return 'Only PDF files can be used as your resume.'
+  if (file.size > RESUME_MAX_BYTES) return 'That PDF is too large (max 10 MB).'
+  if (file.size < 5) return "That file is empty, so it can't be your resume."
+  const head = new Uint8Array(await file.slice(0, 5).arrayBuffer())
+  if (String.fromCharCode(...head) !== '%PDF-') return "That file isn't a real PDF. Export your resume as a PDF and try again."
+  return ''
+}
+
+/**
+ * Upload the resume PDF under a new random name and return its public URL.
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
+export async function uploadResume(file) {
+  const problem = await resumeFileProblem(file)
+  if (problem) throw new Error(problem)
+  const path = `resume/${crypto.randomUUID()}.pdf`
+  const { error } = await db().storage.from(DOC_BUCKET).upload(path, file, {
+    contentType: 'application/pdf',
+    cacheControl: '31536000',
+    upsert: false,
+  })
+  if (error) {
+    const status = String(/** @type {any} */ (error).statusCode ?? '')
+    if (status === '413') throw new Error('That PDF is too large (max 10 MB).')
+    if (status === '415') throw new Error('Only PDF files can be used as your resume.')
+    if (status === '404' || /bucket not found/i.test(error.message)) {
+      throw new Error('The resume storage isn\'t set up yet. Run supabase/05_skills_resume.sql in Supabase first.')
+    }
+    throw friendlyDataError(error)
+  }
+  return db().storage.from(DOC_BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+/** Delete a document we uploaded earlier. Best effort, like removeImage(). */
+export async function removeDocument(url) {
+  if (typeof url !== 'string') return
+  const { data } = db().storage.from(DOC_BUCKET).getPublicUrl('')
+  if (!url.startsWith(data.publicUrl)) return
+  const path = decodeURIComponent(url.slice(data.publicUrl.length).replace(/^\/+/, ''))
+  if (!path) return
+  try {
+    const { error } = await db().storage.from(DOC_BUCKET).remove([path])
+    if (error) console.warn(`[storage] Could not delete document "${path}":`, error.message)
+  } catch (err) {
+    console.warn(`[storage] Could not delete document "${path}":`, err)
+  }
+}
+
+/**
+ * Link that downloads the PDF (Supabase sends it as an attachment) under a
+ * friendly file name instead of its random storage name.
+ * @param {string} url       Public URL of the PDF.
+ * @param {string} fileName  e.g. "Wei-Xin-Resume.pdf"
+ */
+export function downloadUrl(url, fileName) {
+  const u = new URL(url)
+  u.searchParams.set('download', fileName)
+  return u.toString()
+}

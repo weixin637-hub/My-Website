@@ -5,4 +5,5 @@ export const PAGE_LINKS = [
   { to: '/roadmap', label: 'Roadmap' },
   { to: '/certifications', label: 'Certifications' },
   { to: '/projects', label: 'Projects' },
+  { to: '/skills', label: 'Skills' },
 ]

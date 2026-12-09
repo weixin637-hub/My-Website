@@ -28,6 +28,8 @@ import { IconChevronRight, IconMinus, IconPlus, IconReset } from '../Icons'
  * @param {string} props.hint          Desktop help text.
  * @param {string} props.mobileHint    Phone help text.
  * @param {string} [props.hintClassName] Colours of the hint bars.
+ * @param {object} [props.sceneOptions]  Extra options for the scene's constructor (read once, on mount).
+ * @param {import('react').MutableRefObject<any>} [props.sceneRef]  Receives the scene, for scene-specific calls.
  */
 export default function OrbitSceneView({
   SceneClass,
@@ -45,6 +47,8 @@ export default function OrbitSceneView({
   hint,
   mobileHint,
   hintClassName = 'border-accent-soft/15 bg-space-950/60',
+  sceneOptions,
+  sceneRef: outerSceneRef,
 }) {
   const containerRef = useRef(null)
   const labelsRef = useRef(null)
@@ -52,18 +56,22 @@ export default function OrbitSceneView({
   const selectRef = useRef(onSelect)
   const short = useMediaQuery(SHORT_LANDSCAPE_QUERY)
   selectRef.current = onSelect
+  const optionsRef = useRef(sceneOptions)
 
   useEffect(() => {
     const scene = new SceneClass(containerRef.current, labelsRef.current, {
+      ...optionsRef.current,
       onSelect: (id) => selectRef.current(id),
       reducedMotion: prefersReducedMotion(),
     })
     sceneRef.current = scene
+    if (outerSceneRef) outerSceneRef.current = scene
     return () => {
       scene.dispose()
       sceneRef.current = null
+      if (outerSceneRef) outerSceneRef.current = null
     }
-  }, [SceneClass])
+  }, [SceneClass, outerSceneRef])
 
   useEffect(() => {
     sceneRef.current?.setItems(items)

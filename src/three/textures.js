@@ -121,3 +121,75 @@ function seeded(seed) {
     return s / 4294967296
   }
 }
+
+/**
+ * Wide, soft glow with a long fall-off (white centre -> gold -> orange), used
+ * to fake a bloom pass around a very bright light.
+ * @param {[number, string][]} stops  Gradient stops from the centre outwards.
+ */
+export function makeBloomTexture(
+  stops = [
+    [0, 'rgba(255,255,250,1)'],
+    [0.07, 'rgba(255,246,214,0.95)'],
+    [0.2, 'rgba(255,196,92,0.55)'],
+    [0.45, 'rgba(255,132,30,0.16)'],
+    [1, 'rgba(0,0,0,0)'],
+  ],
+  size = 256,
+) {
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')
+  const m = size / 2
+  const g = ctx.createRadialGradient(m, m, 0, m, m, m)
+  for (const [at, color] of stops) g.addColorStop(at, color)
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+/**
+ * Lens-flare spikes: long thin streaks through the centre at the given angles
+ * (degrees) and relative lengths, like a camera's starburst on a hot light.
+ * @param {[number, number, number][]} spikes  [angle, length 0..1, width px]
+ */
+export function makeSpikeTexture(
+  spikes = [
+    [0, 1, 3],
+    [90, 0.75, 3],
+    [45, 0.42, 2],
+    [-45, 0.5, 2],
+  ],
+  size = 512,
+) {
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')
+  const m = size / 2
+  ctx.globalCompositeOperation = 'lighter'
+  for (const [angle, len, width] of spikes) {
+    const half = m * len
+    ctx.save()
+    ctx.translate(m, m)
+    ctx.rotate((angle * Math.PI) / 180)
+    const g = ctx.createLinearGradient(-half, 0, half, 0)
+    g.addColorStop(0, 'rgba(255,200,120,0)')
+    g.addColorStop(0.42, 'rgba(255,236,200,0.55)')
+    g.addColorStop(0.5, 'rgba(255,255,255,1)')
+    g.addColorStop(0.58, 'rgba(255,236,200,0.55)')
+    g.addColorStop(1, 'rgba(255,200,120,0)')
+    ctx.fillStyle = g
+    for (let k = 0; k < 3; k++) {
+      // Three passes, wide and faint to thin and bright, give the streak a soft edge.
+      const w = width * (3 - k)
+      ctx.globalAlpha = 0.25 + k * 0.3
+      ctx.fillRect(-half, -w / 2, half * 2, w)
+    }
+    ctx.restore()
+  }
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}

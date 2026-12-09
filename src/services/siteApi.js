@@ -4,7 +4,7 @@
 // database, so only the owner's changes succeed.
 import { db } from './supabase'
 import { friendlyDataError } from './errors'
-import { removeImage, saveWithImage } from './storage'
+import { removeDocument, removeImage, saveWithImage, uploadResume } from './storage'
 import {
   certFromRow,
   certToRow,
@@ -12,6 +12,8 @@ import {
   profileToRow,
   projectFromRow,
   projectToRow,
+  skillFromRow,
+  skillToRow,
   stageFromRow,
   stageToRow,
 } from './mappers'
@@ -23,16 +25,34 @@ async function run(query) {
   return data
 }
 
+/** PostgREST / Postgres codes for "this table doesn't exist". */
+const MISSING_TABLE = ['PGRST205', '42P01']
+
+/**
+ * The skills list. Until supabase/05_skills_resume.sql has been run the table
+ * doesn't exist yet; then the site shows no skills instead of failing to load.
+ */
+async function loadSkills() {
+  const { data, error, status } = await db().from('skills').select('*').order('position').order('created_at')
+  if (error && MISSING_TABLE.includes(String(error.code))) {
+    console.warn('[siteApi] The skills table is missing. Run supabase/05_skills_resume.sql to add it.')
+    return []
+  }
+  if (error) throw friendlyDataError(error, status)
+  return data
+}
+
 export async function loadSite() {
-  const [profile, stages, certs, projects] = await Promise.all([
+  const [profile, stages, certs, projects, skills] = await Promise.all([
     run(db().from('profile').select('*').eq('id', 1).maybeSingle()),
     run(db().from('stages').select('*').order('position').order('start_month')),
     run(db().from('certifications').select('*').order('date_obtained', { ascending: false })),
     run(db().from('projects').select('*').order('position').order('created_at')),
+    loadSkills(),
   ])
   if (!profile) throw new Error('No profile found in the database.')
 
-  const stamps = [profile, ...stages, ...certs, ...projects].map((r) => r.updated_at).filter(Boolean)
+  const stamps = [profile, ...stages, ...certs, ...projects, ...skills].map((r) => r.updated_at).filter(Boolean)
   const updatedAt = stamps.sort().at(-1) ?? new Date().toISOString()
 
   return {
@@ -41,6 +61,7 @@ export async function loadSite() {
     stages: stages.map(stageFromRow),
     certs: certs.map(certFromRow),
     projects: projects.map(projectFromRow),
+    skills: skills.map(skillFromRow),
   }
 }
 
@@ -154,4 +175,46 @@ export async function saveProject(id, patch) {
 
 export async function deleteProjectRow(id) {
   await run(db().from('projects').delete().eq('id', id))
+}
+
+// ---------- skills ----------
+export async function createSkill(skill, position) {
+  const row = await run(db().from('skills').insert(skillToRow({ ...skill, position })).select().single())
+  return skillFromRow(row)
+}
+
+export async function saveSkill(id, patch) {
+  const row = await run(db().from('skills').update(skillToRow(patch)).eq('id', id).select().single())
+  return skillFromRow(row)
+}
+
+export async function deleteSkillRow(id) {
+  await run(db().from('skills').delete().eq('id', id))
+}
+
+// ---------- resume ----------
+/**
+ * Upload a new resume PDF and point the profile at it. If saving the link
+ * fails, the upload is deleted again; once it succeeds, the old PDF is removed.
+ * @param {import('../types').Profile} current
+ * @param {File} file
+ */
+export async function saveResume(current, file) {
+  const url = await uploadResume(file)
+  let row
+  try {
+    row = await run(db().from('profile').update(profileToRow({ resume: url })).eq('id', 1).select().single())
+  } catch (err) {
+    await removeDocument(url)
+    throw err
+  }
+  if (current.resume) void removeDocument(current.resume)
+  return profileFromRow(row)
+}
+
+/** Take the resume off the site and delete the PDF. @param {import('../types').Profile} current */
+export async function removeResume(current) {
+  const row = await run(db().from('profile').update(profileToRow({ resume: null })).eq('id', 1).select().single())
+  if (current.resume) void removeDocument(current.resume)
+  return profileFromRow(row)
 }
