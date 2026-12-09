@@ -108,3 +108,115 @@
   border-color: rgb(185 161 255 / 0.6);
   box-shadow: 0 0 30px -6px rgb(139 92 246 / 0.9);
 }
+
+/* ---------------------------------------------------------------- Skills galaxy */
+/* Skill labels float over bright gold light, so they get a dark backing. */
+.skill-label {
+  background: rgb(10 6 2 / 0.62);
+  border-color: rgb(255 210 140 / 0.2);
+  backdrop-filter: blur(4px);
+  transition: background-color 200ms ease, border-color 200ms ease, filter 300ms ease;
+}
+.skill-label:hover,
+.skill-label.is-hovered,
+.skill-label:focus-visible {
+  background: rgb(34 20 6 / 0.88);
+  border-color: rgb(255 200 120 / 0.6);
+}
+.skill-label.is-dim {
+  filter: grayscale(0.8) brightness(0.55);
+}
+.skill-label .galaxy-label-sub {
+  color: rgb(255 226 180 / 0.72);
+}
+
+.resume-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgb(255 240 214);
+  background: rgb(12 7 2 / 0.72);
+  border: 1px solid rgb(255 206 130 / 0.4);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.resume-btn:hover:not(:disabled),
+.resume-btn:focus-visible {
+  background: rgb(52 30 6 / 0.9);
+  border-color: rgb(255 214 140 / 0.85);
+}
+.resume-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.resume-btn--solid {
+  color: #2b1500;
+  background: linear-gradient(135deg, #ffe08a, #ffad3b);
+  border-color: rgb(255 236 190 / 0.9);
+}
+.resume-btn--solid:hover:not(:disabled),
+.resume-btn--solid:focus-visible {
+  background: linear-gradient(135deg, #fff0b8, #ffbf5c);
+  border-color: #fff;
+}
+/* The resume node's label in the globe: brighter and warmer than the skills. */
+.resume-label {
+  background: rgb(40 22 4 / 0.82);
+  border-color: rgb(255 214 140 / 0.7);
+  box-shadow: 0 0 18px -4px rgb(255 190 90 / 0.8);
+}
+.resume-label {
+  padding-left: 0.75rem;
+}
+.resume-label .galaxy-label-dot {
+  display: none; /* the node itself is right beside it */
+}
+.resume-label .galaxy-label-title {
+  color: #fff4d6;
+}
+.resume-label:hover:not(:disabled),
+.resume-label:focus-visible {
+  background: rgb(70 40 8 / 0.92);
+  border-color: #fff0c8;
+}
+.resume-label:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+/* List view: a warm panel holding the resume. */
+.resume-panel {
+  background:
+    radial-gradient(ellipse at center, rgb(255 170 60 / 0.22), transparent 65%),
+    rgb(10 6 2 / 0.55);
+  border: 1px solid rgb(255 206 130 / 0.18);
+}
+
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--chip) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--chip) 45%, transparent);
+  box-shadow: 0 0 16px -6px var(--chip);
+}
+.skill-chip--edit {
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+.skill-chip--edit:hover,
+.skill-chip--edit:focus-visible {
+  background: color-mix(in srgb, var(--chip) 24%, transparent);
+}

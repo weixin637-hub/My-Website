@@ -29,7 +29,10 @@ export function loadCachedContent() {
     const parsed = JSON.parse(raw)
     const c = parsed?.content
     // Only trust a copy that has the expected shape.
-    if (c && c.profile && Array.isArray(c.stages) && Array.isArray(c.certs) && Array.isArray(c.projects)) return c
+    if (c && c.profile && Array.isArray(c.stages) && Array.isArray(c.certs) && Array.isArray(c.projects)) {
+      // Copies saved before the Skills page existed have no skills list.
+      return { ...c, skills: Array.isArray(c.skills) ? c.skills : [] }
+    }
     console.warn('[contentCache] Ignoring a backup copy with an unexpected shape.')
     return null
   } catch (err) {

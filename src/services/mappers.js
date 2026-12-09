@@ -7,10 +7,12 @@
 /** @typedef {import('../types').Stage} Stage */
 /** @typedef {import('../types').Cert} Cert */
 /** @typedef {import('../types').Project} Project */
+/** @typedef {import('../types').Skill} Skill */
 /** @typedef {import('../types').ProfileRow} ProfileRow */
 /** @typedef {import('../types').StageRow} StageRow */
 /** @typedef {import('../types').CertRow} CertRow */
 /** @typedef {import('../types').ProjectRow} ProjectRow */
+/** @typedef {import('../types').SkillRow} SkillRow */
 
 /**
  * Which app field is stored in which column. Typed, so a misspelt field or
@@ -27,6 +29,7 @@ export const profileFromRow = (r) => ({
   avatarAlt: r.avatar_alt,
   about: r.about_html,
   links: { linkedin: r.linkedin_url, github: r.github_url, email: r.email },
+  resume: r.resume_url ?? null,
 })
 
 /** @param {StageRow} r @returns {Stage} */
@@ -66,6 +69,14 @@ export const projectFromRow = (r) => ({
   link: r.link,
 })
 
+/** @param {SkillRow} r @returns {Skill} */
+export const skillFromRow = (r) => ({
+  id: r.id,
+  position: r.position,
+  name: r.name,
+  category: r.category,
+})
+
 /**
  * Copy only the fields that are present, so partial updates stay partial.
  * @template A, R
@@ -84,7 +95,14 @@ function pick(src, map) {
 }
 
 /** @type {FieldMap<Profile, ProfileRow>} */
-const PROFILE_FIELDS = { name: 'name', tagline: 'tagline', avatar: 'avatar_url', avatarAlt: 'avatar_alt', about: 'about_html' }
+const PROFILE_FIELDS = {
+  name: 'name',
+  tagline: 'tagline',
+  avatar: 'avatar_url',
+  avatarAlt: 'avatar_alt',
+  about: 'about_html',
+  resume: 'resume_url',
+}
 /** @type {FieldMap<ProfileLinks, ProfileRow>} */
 const LINK_FIELDS = { linkedin: 'linkedin_url', github: 'github_url', email: 'email' }
 /** @type {FieldMap<Stage, StageRow>} */
@@ -113,6 +131,8 @@ const CERT_FIELDS = {
 }
 /** @type {FieldMap<Project, ProjectRow>} */
 const PROJECT_FIELDS = { position: 'position', name: 'name', description: 'description', link: 'link' }
+/** @type {FieldMap<Skill, SkillRow>} */
+const SKILL_FIELDS = { position: 'position', name: 'name', category: 'category' }
 
 /** @param {Partial<Profile>} p @returns {Partial<ProfileRow>} */
 export function profileToRow(p) {
@@ -126,3 +146,5 @@ export const stageToRow = (s) => pick(s, STAGE_FIELDS)
 export const certToRow = (c) => pick(c, CERT_FIELDS)
 /** @param {Partial<Project>} p */
 export const projectToRow = (p) => pick(p, PROJECT_FIELDS)
+/** @param {Partial<Skill>} s */
+export const skillToRow = (s) => pick(s, SKILL_FIELDS)

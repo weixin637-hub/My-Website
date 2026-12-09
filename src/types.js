@@ -39,6 +39,7 @@ export const SITE_STATUSES = /** @type {const} */ (['loading', 'ready', 'cached'
  * @property {string} avatarAlt
  * @property {string} about           Sanitised HTML.
  * @property {ProfileLinks} links
+ * @property {string | null} resume    Public URL of the resume PDF, or null.
  */
 
 /**
@@ -79,12 +80,21 @@ export const SITE_STATUSES = /** @type {const} */ (['loading', 'ready', 'cached'
  */
 
 /**
+ * @typedef {object} Skill
+ * @property {string} id
+ * @property {number} [position]
+ * @property {string} name
+ * @property {string} category        '' when uncategorised.
+ */
+
+/**
  * @typedef {object} SiteContent
  * @property {string} updatedAt       ISO timestamp of the newest change.
  * @property {Profile} profile
  * @property {Stage[]} stages
  * @property {Cert[]} certs
  * @property {Project[]} projects
+ * @property {Skill[]} skills
  */
 
 // ----------------------------------------------------------------- row types
@@ -100,6 +110,7 @@ export const SITE_STATUSES = /** @type {const} */ (['loading', 'ready', 'cached'
  * @property {string} linkedin_url
  * @property {string} github_url
  * @property {string} email
+ * @property {string | null} [resume_url]  Missing until supabase/05_skills_resume.sql has run.
  * @property {string} updated_at
  */
 
@@ -142,6 +153,16 @@ export const SITE_STATUSES = /** @type {const} */ (['loading', 'ready', 'cached'
  * @property {string} name
  * @property {string} description
  * @property {string} link
+ * @property {string} created_at
+ * @property {string} updated_at
+ */
+
+/**
+ * @typedef {object} SkillRow
+ * @property {string} id
+ * @property {number} position
+ * @property {string} name
+ * @property {string} category
  * @property {string} created_at
  * @property {string} updated_at
  */

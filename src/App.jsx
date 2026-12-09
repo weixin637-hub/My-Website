@@ -18,6 +18,7 @@ import NotFound from './pages/NotFound'
 const Roadmap = lazy(() => import('./pages/Roadmap'))
 const Certifications = lazy(() => import('./pages/Certifications'))
 const Projects = lazy(() => import('./pages/Projects'))
+const Skills = lazy(() => import('./pages/Skills'))
 
 function Shell() {
   const { status } = useSiteData()
@@ -63,6 +64,7 @@ function Shell() {
               <Route path="/roadmap" element={<Roadmap />} />
               <Route path="/certifications" element={<Certifications />} />
               <Route path="/projects" element={<Projects />} />
+              <Route path="/skills" element={<Skills />} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

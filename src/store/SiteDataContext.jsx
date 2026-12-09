@@ -32,6 +32,11 @@ import { chronologicalIndex, insertAt, moveItem, nextPosition } from '../utils/s
  * @property {(project: Omit<import('../types').Project, 'id'>) => Promise<void>} addProject
  * @property {(id: string, patch: Partial<import('../types').Project>) => Promise<void>} updateProject
  * @property {(id: string) => Promise<void>} deleteProject
+ * @property {(skill: Omit<import('../types').Skill, 'id'>) => Promise<void>} addSkill
+ * @property {(id: string, patch: Partial<import('../types').Skill>) => Promise<void>} updateSkill
+ * @property {(id: string) => Promise<void>} deleteSkill
+ * @property {(file: File) => Promise<void>} setResume
+ * @property {() => Promise<void>} removeResume
  */
 
 const SiteDataContext = createContext(/** @type {SiteDataValue | null} */ (null))
@@ -180,6 +185,33 @@ export function SiteDataProvider({ children }) {
         write(async () => {
           await api.deleteProjectRow(id)
           return (cur) => ({ ...cur, projects: cur.projects.filter((p) => p.id !== id) })
+        }),
+
+      addSkill: (skill) =>
+        write(async (d) => {
+          const created = await api.createSkill(skill, nextPosition(d.skills))
+          return (cur) => ({ ...cur, skills: [...cur.skills, created] })
+        }),
+      updateSkill: (id, patch) =>
+        write(async () => {
+          const saved = await api.saveSkill(id, patch)
+          return (cur) => ({ ...cur, skills: cur.skills.map((s) => (s.id === id ? saved : s)) })
+        }),
+      deleteSkill: (id) =>
+        write(async () => {
+          await api.deleteSkillRow(id)
+          return (cur) => ({ ...cur, skills: cur.skills.filter((s) => s.id !== id) })
+        }),
+
+      setResume: (file) =>
+        write(async (d) => {
+          const profile = await api.saveResume(d.profile, file)
+          return (cur) => ({ ...cur, profile })
+        }),
+      removeResume: () =>
+        write(async (d) => {
+          const profile = await api.removeResume(d.profile)
+          return (cur) => ({ ...cur, profile })
         }),
     }),
     [reload, write],
