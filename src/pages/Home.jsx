@@ -10,16 +10,16 @@ import CosmicBackground from '../components/CosmicBackground'
 import ProfileForm from '../components/forms/ProfileForm'
 import ProfileCard from '../components/home/ProfileCard'
 import AboutSection from '../components/home/AboutSection'
-import ExploreCard, { GalaxyArt, RoadmapArt } from '../components/home/ExploreCard'
+import ExploreCard, { GalaxyArt, RoadmapArt, SupernovaCardArt, VortexCardArt } from '../components/home/ExploreCard'
 import { rise } from '../components/home/motion'
 import { IconArrowRight, IconSpark } from '../components/Icons'
 
 export default function Home() {
   const { data } = useSiteData()
   const [editingProfile, setEditingProfile] = useState(false)
-  const { profile, stages, certs } = data
+  const { profile, stages, certs, projects, skills } = data
   const current = stages.find((s) => s.status === STAGE_STATUS.CURRENT)
-  usePageMeta(null, `${profile.name}: ${profile.tagline}. Explore my life roadmap and certifications.`)
+  usePageMeta(null, `${profile.name}: ${profile.tagline}. Explore my life roadmap, certifications, projects and skills.`)
 
   return (
     <>
@@ -79,7 +79,7 @@ export default function Home() {
               to="/roadmap"
               eyebrow="Life roadmap"
               title="My Life Roadmap"
-              description="Fly from planet to planet through each stage of my education, from primary school to the goals still ahead."
+              description="Fly from planet to planet through each stages of my life/education, from primary school to the goals still yet achieved!"
               stat={plural(stages.length, 'stage')}
               cta="Start the journey"
               art={<RoadmapArt />}
@@ -89,10 +89,30 @@ export default function Home() {
               to="/certifications"
               eyebrow="Certifications"
               title="My Certifications"
-              description="Drag, zoom and orbit a living galaxy where every glowing star holds one of my certificates."
+              description="Drag, zoom and orbit a living galaxy where every glowing star holds one of my certificates :0"
               stat={plural(certs.length, 'certificate')}
               cta="Enter the galaxy"
               art={<GalaxyArt />}
+            />
+            <ExploreCard
+              index={2}
+              to="/projects"
+              eyebrow="Projects"
+              title="My Projects"
+              description="Dive into a swirling vortex of light, where every glowing node in its fiery core hold's something that I've built."
+              stat={plural(projects.length, 'project')}
+              cta="Enter the vortex"
+              art={<VortexCardArt />}
+            />
+            <ExploreCard
+              index={3}
+              to="/skills"
+              eyebrow="Skills"
+              title="My Skills"
+              description="Watch my skills orbit a blazing golden supernova, with my resume inside its pulsating heart."
+              stat={plural(skills.length, 'skill')}
+              cta="See the supernova"
+              art={<SupernovaCardArt />}
             />
           </ul>
         </section>
