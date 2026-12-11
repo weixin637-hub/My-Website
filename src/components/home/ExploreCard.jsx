@@ -53,7 +53,8 @@ export function RoadmapArt() {
     if (!row) return
     const fit = () => {
       // Leave room for the padding and some space between planets; round so small resizes don't repaint.
-      const s = Math.min(1.5, Math.max(0.7, (row.clientWidth - 48) / ROW_WIDTH))
+      // Down to 0.55x, so the row still fits a card on the narrowest phones (280 px).
+      const s = Math.min(1.5, Math.max(0.55, (row.clientWidth - 48) / ROW_WIDTH))
       setScale(Math.floor(s * 10) / 10)
     }
     fit()
@@ -149,12 +150,13 @@ export default function ExploreCard({ to, eyebrow, title, description, stat, cta
       >
         <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full bg-accent/10 blur-3xl transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
         {art}
-        <div className="mt-4 flex items-center justify-between gap-3">
+        {/* Wraps on very narrow screens, so the pill drops below the label instead of widening the card. */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <p className="eyebrow">{eyebrow}</p>
           <span className="pill mr-3 sm:mr-5">{stat}</span>
         </div>
-        <h3 className="mt-3 font-display text-2xl font-semibold text-ink sm:text-3xl">{title}</h3>
-        <p className="mt-3 flex-1 text-mist">{description}</p>
+        <h3 className="mt-3 break-words font-display text-2xl font-semibold text-ink sm:text-3xl">{title}</h3>
+        <p className="mt-3 flex-1 break-words text-mist">{description}</p>
         <span className="mt-6 inline-flex items-center gap-2 font-semibold text-accent-soft">
           {cta}
           <IconArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />

@@ -74,7 +74,8 @@ export default function Home() {
               Choose your destination
             </h2>
           </div>
-          <ul className="mt-10 grid gap-6 md:grid-cols-2">
+          {/* minmax(0, 1fr): the cards never grow wider than the screen to fit their content. */}
+          <ul className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
             <ExploreCard
               index={0}
               to="/roadmap"
