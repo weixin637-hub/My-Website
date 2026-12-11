@@ -21,16 +21,13 @@ body {
   min-height: 100dvh;
   font-family: var(--font-sans);
   color: var(--color-ink);
-  background:
-    radial-gradient(1200px 600px at 50% -10%, rgb(109 63 224 / 0.22), transparent 70%),
-    radial-gradient(800px 500px at 100% 30%, rgb(76 29 149 / 0.14), transparent 70%),
-    var(--color-space-950);
+  background: var(--color-space-950);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: rgb(139 92 246 / 0.45);
+  background: color-mix(in srgb, var(--color-accent) 45%, transparent);
   color: #fff;
 }
 
@@ -39,3 +36,48 @@ body {
   outline-offset: 3px;
   border-radius: 8px;
 }
+
+/* The page's palette as soft glows over near-black, so text always sits on a dark
+   base. Its own empty full-screen layer (rendered in App.jsx) rather than the body's
+   background, so fading it between palettes repaints only this layer. */
+.page-glow {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--pal-1) 22%, transparent), transparent 70%),
+    radial-gradient(800px 500px at 100% 30%, color-mix(in srgb, var(--pal-2) 16%, transparent), transparent 70%),
+    radial-gradient(900px 600px at 0% 95%, color-mix(in srgb, var(--pal-3) 12%, transparent), transparent 70%);
+}
+
+/* ---------- Palette cross-fade ----------
+   On a palette change, palette.js copies the outgoing glow colours into
+   --pal-prev-1/2/3 and flips data-pal-fade on <html>. Each glow layer's ::after
+   is then painted once in those colours and fades out over the new glow. Only
+   its opacity animates, which the browser composites without repainting. */
+.page-glow::after,
+.scene-palette-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.page-glow::after {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--pal-prev-1, transparent) 22%, transparent), transparent 70%),
+    radial-gradient(800px 500px at 100% 30%, color-mix(in srgb, var(--pal-prev-2, transparent) 16%, transparent), transparent 70%),
+    radial-gradient(900px 600px at 0% 95%, color-mix(in srgb, var(--pal-prev-3, transparent) 12%, transparent), transparent 70%);
+}
+[data-pal-fade="a"] :is(.page-glow, .scene-palette-glow)::after {
+  animation: pal-fade-a 0.8s ease forwards;
+}
+[data-pal-fade="b"] :is(.page-glow, .scene-palette-glow)::after {
+  animation: pal-fade-b 0.8s ease forwards;
+}
+/* A colour fade isn't motion, so it stays on with "reduce motion" too
+   (reduced-motion.css shortens every other animation). */
+@media (prefers-reduced-motion: reduce) {
+  [data-pal-fade] :is(.page-glow, .scene-palette-glow)::after {
+    animation-duration: 0.8s !important;
+  }
+}
+@keyframes pal-fade-a { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pal-fade-b { from { opacity: 1; } to { opacity: 0; } }

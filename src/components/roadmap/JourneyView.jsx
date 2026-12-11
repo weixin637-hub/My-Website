@@ -5,6 +5,7 @@ import { STAGE_STATUS } from '../../types'
 import { sanitizeHtml } from '../../utils/sanitize'
 import { prefersReducedMotion } from '../../utils/webgl'
 import { PlanetJourney } from '../../three/PlanetJourney'
+import { stagePalette, usePagePalette } from '../../theme/palette'
 import StatusBadge from './StatusBadge'
 import StageActions from './StageActions'
 import StageBackdrop from './StageBackdrop'
@@ -37,8 +38,16 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
     }
   }, [])
 
+  // When a stage is added, travel to it, so the page shows its planet and colours.
+  const knownIds = useRef(/** @type {string[] | null} */ (null))
   useEffect(() => {
     journeyRef.current?.setStages(stages)
+    const ids = stages.map((s) => s.id)
+    const before = knownIds.current
+    knownIds.current = ids
+    if (!before || ids.length <= before.length) return
+    const added = ids.findIndex((id) => !before.includes(id))
+    if (added !== -1) journeyRef.current?.goTo(added)
   }, [stages])
 
   const go = useCallback((i) => journeyRef.current?.goTo(i), [])
@@ -60,14 +69,30 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [active, stages.length, go, modalOpen])
 
+  // Keep the current stage's dot in view when the dots scroll (many stages on a phone).
+  const dotsRef = useRef(/** @type {HTMLOListElement | null} */ (null))
+  useEffect(() => {
+    const list = dotsRef.current
+    const dot = /** @type {HTMLElement | null | undefined} */ (list?.children[active])
+    if (!list || !dot || list.scrollWidth <= list.clientWidth) return
+    const left = dot.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft
+    list.scrollTo({ left: left - (list.clientWidth - dot.offsetWidth) / 2, behavior: 'smooth' })
+  }, [active, stages.length])
+
   const stage = stages[active]
+  // The page palette is the colours of the planet in front.
+  usePagePalette(stage ? stagePalette(active) : null)
 
   return (
     <section className="relative h-[calc(100dvh-var(--nav-h))] overflow-hidden" aria-label="Life roadmap journey">
       <StageBackdrop stage={stage} index={active} />
       <div ref={containerRef} className="absolute inset-0" />
-      {/* Planet name labels are hidden on a phone held sideways: the details panel shows the same name. */}
-      <div ref={labelsRef} className="pointer-events-none absolute inset-0 short:hidden" role="group" aria-label="Planets" />
+      {/* The stage's palette glowing in from the corners (see scene-labels.css). */}
+      <div className="scene-palette-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+      {/* Planet name labels are hidden below desktop width and on a phone held sideways:
+          there the details panel sits over the planet, so its label would show through
+          the panel's text, and the panel and the stage dots already show the same names. */}
+      <div ref={labelsRef} className="pointer-events-none absolute inset-0 max-lg:hidden short:hidden" role="group" aria-label="Planets" />
 
       {!stages.length && <div className="absolute inset-0 flex items-center justify-center p-4">{actions.empty}</div>}
 
@@ -145,10 +170,11 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
           className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3 px-3 sm:bottom-6 short:bottom-2 short:left-[calc(min(46%,380px)+0.75rem)]"
           aria-label="Roadmap stages"
         >
-          <button type="button" className="icon-btn glass" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Previous stage">
+          <button type="button" className="icon-btn glass shrink-0" onClick={() => go(active - 1)} disabled={active === 0} aria-label="Previous stage">
             <IconArrowLeft />
           </button>
-          <ol className="glass flex items-center gap-1 rounded-full px-2 py-1.5">
+          {/* With more stages than fit on a phone, the dots scroll sideways (see the effect above). */}
+          <ol ref={dotsRef} className="glass flex min-w-0 items-center gap-1 overflow-x-auto rounded-full px-2 py-1.5 [scrollbar-width:none]">
             {stages.map((s, i) => (
               <li key={s.id}>
                 <button
@@ -157,11 +183,11 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
                   aria-label={`Go to ${s.label}`}
                   aria-current={i === active ? 'step' : undefined}
                   title={s.label}
-                  className="group flex h-9 min-w-9 items-center justify-center rounded-full px-1.5"
+                  className="group flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-1.5"
                 >
                   <span
                     className={`block rounded-full transition-all duration-300 ${
-                      i === active ? 'h-2.5 w-7 bg-accent-soft shadow-[0_0_12px_2px_rgb(139_92_246/0.8)]' : 'h-2.5 w-2.5 group-hover:bg-mist'
+                      i === active ? 'h-2.5 w-7 bg-accent-soft shadow-[0_0_12px_2px_color-mix(in_srgb,var(--color-accent)_80%,transparent)]' : 'h-2.5 w-2.5 group-hover:bg-mist'
                     } ${s.status === STAGE_STATUS.FUTURE && i !== active ? 'border border-dashed border-accent-soft/70 bg-transparent' : i !== active ? 'bg-white/35' : ''}`}
                   />
                 </button>
@@ -170,7 +196,7 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
           </ol>
           <button
             type="button"
-            className="icon-btn glass"
+            className="icon-btn glass shrink-0"
             onClick={() => go(active + 1)}
             disabled={active === stages.length - 1}
             aria-label="Next stage"

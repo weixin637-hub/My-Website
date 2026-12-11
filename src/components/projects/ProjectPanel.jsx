@@ -28,7 +28,7 @@ export default function ProjectPanel({ project, onClose, onEdit, onDelete }) {
       aria-live="polite"
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="eyebrow !text-amber-200">Project</p>
+        <p className="eyebrow">Project</p>
         <button ref={closeRef} type="button" className="icon-btn -mr-2 -mt-2 h-10 w-10" onClick={onClose} aria-label="Close project details">
           <IconClose className="h-4 w-4" />
         </button>

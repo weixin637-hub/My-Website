@@ -51,8 +51,8 @@
 .galaxy-label:hover,
 .galaxy-label.is-hovered,
 .galaxy-label:focus-visible {
-  background: rgb(17 10 36 / 0.8);
-  border-color: rgb(185 161 255 / 0.4);
+  background: color-mix(in srgb, var(--pal-glass) 80%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent-soft) 40%, transparent);
 }
 .galaxy-label.is-compact .galaxy-label-text {
   display: none;
@@ -82,8 +82,8 @@
   gap: 0.125rem;
   padding: 0.375rem 0.875rem;
   border-radius: 1rem;
-  border: 1px solid rgb(185 161 255 / 0.18);
-  background: rgb(10 6 24 / 0.55);
+  border: 1px solid color-mix(in srgb, var(--color-accent-soft) 18%, transparent);
+  background: color-mix(in srgb, var(--pal-glass-deep) 55%, transparent);
   backdrop-filter: blur(6px);
   color: var(--color-ink);
   cursor: pointer;
@@ -92,8 +92,8 @@
 }
 .planet-label:hover,
 .planet-label:focus-visible {
-  border-color: rgb(185 161 255 / 0.55);
-  background: rgb(30 18 60 / 0.8);
+  border-color: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
+  background: color-mix(in srgb, var(--pal-glass) 80%, transparent);
 }
 .planet-label-title {
   font-family: var(--font-display);
@@ -105,8 +105,8 @@
   color: var(--color-mist);
 }
 .planet-label.is-active {
-  border-color: rgb(185 161 255 / 0.6);
-  box-shadow: 0 0 30px -6px rgb(139 92 246 / 0.9);
+  border-color: color-mix(in srgb, var(--color-accent-soft) 60%, transparent);
+  box-shadow: 0 0 30px -6px color-mix(in srgb, var(--color-accent) 90%, transparent);
 }
 
 /* ---------------------------------------------------------------- Skills galaxy */
@@ -192,9 +192,13 @@
 
 /* List view: a warm panel holding the resume. */
 .resume-panel {
+  /* The same star tiles as the glass boxes (see components.css). */
   background:
+    url("../assets/stars-bright.svg") 61px 23px / 380px 380px,
+    url("../assets/stars-dust.svg") 19px 47px / 240px 240px,
     radial-gradient(ellipse at center, rgb(255 170 60 / 0.22), transparent 65%),
     rgb(10 6 2 / 0.55);
+  text-shadow: 0 1px 2px rgb(5 3 12 / 0.75), 0 0 8px rgb(5 3 12 / 0.6);
   border: 1px solid rgb(255 206 130 / 0.18);
 }
 
@@ -219,4 +223,26 @@
 .skill-chip--edit:hover,
 .skill-chip--edit:focus-visible {
   background: color-mix(in srgb, var(--chip) 24%, transparent);
+}
+
+/* ---------------------------------------------------------------- Scene palette overlays */
+/* Used over the 3D canvases (OrbitSceneView, roadmap journey). Plain static layers (no blend
+   mode), so the browser composites them cheaply and they cost nothing per frame. */
+.scene-palette-glow {
+  background:
+    radial-gradient(70% 75% at 0% 0%, color-mix(in srgb, var(--pal-1) 42%, transparent), transparent 70%),
+    radial-gradient(70% 75% at 100% 100%, color-mix(in srgb, var(--pal-2) 42%, transparent), transparent 70%),
+    radial-gradient(55% 60% at 100% 0%, color-mix(in srgb, var(--pal-3) 28%, transparent), transparent 70%),
+    radial-gradient(55% 60% at 0% 100%, color-mix(in srgb, var(--pal-2) 22%, transparent), transparent 70%);
+}
+/* The outgoing colours, faded out on a palette change (see base.css). */
+.scene-palette-glow::after {
+  background:
+    radial-gradient(70% 75% at 0% 0%, color-mix(in srgb, var(--pal-prev-1, transparent) 42%, transparent), transparent 70%),
+    radial-gradient(70% 75% at 100% 100%, color-mix(in srgb, var(--pal-prev-2, transparent) 42%, transparent), transparent 70%),
+    radial-gradient(55% 60% at 100% 0%, color-mix(in srgb, var(--pal-prev-3, transparent) 28%, transparent), transparent 70%),
+    radial-gradient(55% 60% at 0% 100%, color-mix(in srgb, var(--pal-prev-2, transparent) 22%, transparent), transparent 70%);
+}
+.scene-vignette {
+  background: radial-gradient(ellipse at center, transparent 55%, color-mix(in srgb, var(--pal-night) 78%, transparent) 100%);
 }

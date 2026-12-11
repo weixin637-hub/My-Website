@@ -17,7 +17,7 @@ export default function CertCard({ cert, onOpen, onEdit, onDelete, index }) {
       <button
         type="button"
         onClick={onOpen}
-        className="glass group flex h-full w-full flex-col overflow-hidden rounded-3xl text-left transition-all duration-300 hover:-translate-y-1 hover:border-accent-soft/40 hover:shadow-[0_24px_60px_-24px_rgb(139_92_246/0.8)]"
+        className="glass group flex h-full w-full flex-col overflow-hidden rounded-3xl text-left transition-all duration-300 hover:-translate-y-1 hover:border-accent-soft/40 hover:shadow-[0_24px_60px_-24px_color-mix(in_srgb,var(--color-accent)_80%,transparent)]"
       >
         <div className="aspect-[4/3] w-full overflow-hidden bg-space-950/80">
           <img

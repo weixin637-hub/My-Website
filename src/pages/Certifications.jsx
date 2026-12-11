@@ -80,7 +80,6 @@ export default function Certifications() {
           onSelect={setOpenId}
           ariaLabel="Certificate galaxy"
           labelsLabel="Certificates in the galaxy"
-          vignetteRgb="5 3 12"
           hint="Drag to orbit · Scroll to zoom · Right-drag to pan · Click a star to open it"
           mobileHint="Drag · Pinch · Tap a star"
           empty={empty}
