@@ -13,6 +13,7 @@ import LoadError from './components/layout/LoadError'
 import Home from './pages/Home'
 import AdminLogin from './pages/AdminLogin'
 import NotFound from './pages/NotFound'
+import { PAGE_PALETTES, usePagePalette } from './theme/palette'
 
 // The 3D pages pull in three.js, so they load on demand.
 const Roadmap = lazy(() => import('./pages/Roadmap'))
@@ -20,16 +21,23 @@ const Certifications = lazy(() => import('./pages/Certifications'))
 const Projects = lazy(() => import('./pages/Projects'))
 const Skills = lazy(() => import('./pages/Skills'))
 
+/** The page palette's background glows (styled in base.css), behind everything. */
+const PageGlow = () => <div className="page-glow pointer-events-none fixed inset-0 -z-20" aria-hidden="true" />
+
 function Shell() {
   const { status } = useSiteData()
   // Home draws its own animated cosmic background.
   const { pathname } = useLocation()
   const isHome = pathname === '/'
+  // Each page has its own colour palette. The roadmap sets its own, from the stage
+  // on screen.
+  usePagePalette(PAGE_PALETTES[pathname] ?? null, pathname === '/roadmap')
 
   // Short loading glow until the real content arrives from the database.
   if (status === 'loading') {
     return (
       <>
+        <PageGlow />
         <Starfield />
         <PageLoader fullScreen />
       </>
@@ -39,6 +47,7 @@ function Shell() {
   if (status === 'error') {
     return (
       <>
+        <PageGlow />
         <Starfield />
         <LoadError />
       </>
@@ -53,6 +62,7 @@ function Shell() {
       >
         Skip to content
       </a>
+      <PageGlow />
       {!isHome && <Starfield />}
       <Nav />
       <main id="main">

@@ -164,7 +164,6 @@ export default function Skills() {
           options={VIEW_OPTIONS}
           value={view}
           onChange={setView}
-          activeClassName="bg-amber-400/25 text-ink"
           compact={view === 'galaxy'}
         />
       )}
@@ -205,11 +204,11 @@ export default function Skills() {
 
   const header = (
     <>
-      <p className="eyebrow !text-amber-200">Skills</p>
+      <p className="eyebrow">Skills</p>
       <h1
         className={`${view === 'galaxy' ? 'mt-1 lg:mt-2' : 'mt-2'} font-display font-semibold text-ink ${view === 'galaxy' ? 'text-xl lg:text-4xl' : 'text-4xl sm:text-5xl'}`}
       >
-        <span className="bg-gradient-to-b from-white via-amber-100 to-amber-400 bg-clip-text text-transparent">What I bring</span>
+        <span className="text-gradient">What I bring</span>
       </h1>
       <p className={view === 'galaxy' ? 'mt-0.5 text-xs text-mist lg:mt-2 lg:text-base' : 'mt-1 text-sm text-mist sm:mt-2 sm:text-base'}>
         {summary}
@@ -232,15 +231,12 @@ export default function Skills() {
           sceneRef={sceneRef}
           ariaLabel="Skills galaxy"
           labelsLabel="Skills orbiting the galaxy"
-          vignetteRgb="4 2 1"
-          vignetteAlpha={0.8}
           hint={
             editing
               ? 'Drag to orbit · Scroll to zoom · Click a skill to edit it · Upload your resume from the node in the globe'
               : 'Drag to orbit · Scroll to zoom · Click a skill to see its category · Click the node in the globe for my resume'
           }
           mobileHint="Drag · Pinch · Tap the resume"
-          hintClassName="border-amber-200/15 bg-black/60"
           header={header}
           compact={{ title: 'Skills', summary, controls: <div className="flex flex-wrap items-center gap-2">{controls}</div> }}
         >

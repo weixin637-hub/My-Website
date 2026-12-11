@@ -67,7 +67,8 @@ export default function Home() {
         <AboutSection />
 
         <section className="mt-20" aria-labelledby="explore-heading">
-          <div className="text-center">
+          {/* In a glass box, so the galaxy's particles never run through the heading. */}
+          <div className="glass-clear mx-auto w-fit max-w-full rounded-[2rem] px-8 py-6 text-center sm:px-12">
             <p className="eyebrow">Explore</p>
             <h2 id="explore-heading" className="mt-3 font-display text-3xl font-semibold text-ink sm:text-4xl">
               Choose your destination

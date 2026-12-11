@@ -39,6 +39,8 @@ export default function CosmicBackground() {
         className={`pointer-events-none fixed inset-0 -z-10 transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`}
         aria-hidden="true"
       />
+      {/* The cover page's palette glowing in from the corners over the galaxy (see scene-labels.css). */}
+      <div className="scene-palette-glow pointer-events-none fixed inset-0 -z-10" aria-hidden="true" />
     </>
   )
 }

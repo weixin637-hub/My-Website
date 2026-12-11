@@ -19,3 +19,37 @@
 /* short: = a phone held sideways (wide but very short). Keep in step with
    SHORT_LANDSCAPE_QUERY in src/utils/screen.js. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+
+/* ---------- Page palettes ----------
+   src/theme/palette.js sets these on <html> for each page (and each roadmap
+   stage); the values below are the default violet look.
+   --pal-1/2/3      the page's three gradient colours
+   --pal-box-1/2    the UI boxes' gradient (deep tints of colours 1 and 2)
+   --pal-glass*     dark tints for glass panels
+   --pal-night      darkest tint, for vignettes
+   --btn-*          primary button gradient, border and (contrast-checked) text colour
+   --grad-mid/end   the gradient headings' lower colours
+   They're plain (unregistered) variables on purpose: a palette switch changes them
+   all at once, and plain variables are cheaper for the browser to pass down the
+   page than registered @property ones. */
+:root {
+  --pal-1: #6d3fe0;
+  --pal-2: #4c1d95;
+  --pal-3: transparent;
+  --pal-box-1: #1e123c;
+  --pal-box-2: #0c071c;
+  --pal-glass: #1e123c;
+  --pal-glass-deep: #0c071c;
+  --pal-night: #05030c;
+  --btn-from: #9b6bff;
+  --btn-to: #6d3fe0;
+  --btn-fg: #ffffff;
+  --btn-border: rgb(214 196 255 / 0.45);
+  --grad-mid: #cbb8ff;
+  --grad-end: #9d7dff;
+}
+
+/* Switching palettes: text, accents and boxes change in one step; the background
+   glows cross-fade (see "Palette cross-fade" in base.css). Transitioning these
+   variables instead would recolour the page on every frame of the fade
+   (measured: travelling between roadmap stages fell from ~34 to ~22 fps). */

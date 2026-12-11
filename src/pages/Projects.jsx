@@ -59,7 +59,7 @@ export default function Projects() {
     projects.length === 0 ? (
       <EmptyState
         icon={IconPlanet}
-        iconClassName="text-amber-300"
+        iconClassName="text-accent-soft"
         title={editing ? 'Add your first project' : 'No projects yet'}
         message={editing ? 'Each project becomes a glowing node inside the core.' : 'Projects are still in the making. Check back soon.'}
         actionLabel={editing ? 'Add your first project' : undefined}
@@ -74,7 +74,6 @@ export default function Projects() {
           options={VIEW_OPTIONS}
           value={view}
           onChange={setView}
-          activeClassName="bg-amber-400/25 text-ink"
           compact={view === 'vortex'}
         />
       )}
@@ -89,11 +88,11 @@ export default function Projects() {
 
   const header = (
     <>
-      <p className="eyebrow !text-amber-200">Projects</p>
+      <p className="eyebrow">Projects</p>
       <h1
         className={`${view === 'vortex' ? 'mt-1 lg:mt-2' : 'mt-2'} font-display font-semibold text-ink ${view === 'vortex' ? 'text-xl lg:text-4xl' : 'text-4xl sm:text-5xl'}`}
       >
-        <span className="bg-gradient-to-b from-white via-amber-100 to-amber-400 bg-clip-text text-transparent">
+        <span className="text-gradient">
           Things I've built
         </span>
       </h1>
@@ -116,11 +115,8 @@ export default function Projects() {
           onSelect={setOpenId}
           ariaLabel="Projects vortex"
           labelsLabel="Projects in the core"
-          vignetteRgb="4 3 2"
-          vignetteAlpha={0.8}
           hint="Drag to orbit · Scroll to zoom · Right-drag to pan · Click a node in the core to open a project"
           mobileHint="Drag · Pinch · Tap a node"
-          hintClassName="border-amber-200/15 bg-black/60"
           header={header}
           compact={{
             title: 'Projects',

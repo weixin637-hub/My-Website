@@ -58,7 +58,7 @@ export default function RichTextEditor({ label, value, onChange, maxLength, erro
         {label}
       </span>
       <div
-        className={`overflow-hidden rounded-xl border bg-space-950/60 focus-within:border-accent-soft focus-within:shadow-[0_0_0_3px_rgb(139_92_246/0.3)] ${
+        className={`overflow-hidden rounded-xl border bg-space-950/60 focus-within:border-accent-soft focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_30%,transparent)] ${
           error || over ? 'border-rose-400' : 'border-accent-soft/25'
         }`}
       >

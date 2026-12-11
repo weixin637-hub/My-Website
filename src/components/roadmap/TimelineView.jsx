@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { formatPeriod } from '../../utils/format'
 import { stageColor } from '../../three/palettes'
+import { stagePalette, usePagePalette } from '../../theme/palette'
 import { STAGE_STATUS } from '../../types'
 import { sanitizeHtml } from '../../utils/sanitize'
 import Footer from '../Footer'
@@ -24,6 +25,7 @@ function TimelineItem({ stage, index, total, actions }) {
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
       className="relative pl-12 sm:pl-16"
+      data-stage-index={index}
     >
       {/* node */}
       <span
@@ -86,6 +88,23 @@ function TimelineItem({ stage, index, total, actions }) {
 export default function TimelineView({ stages, header, actions }) {
   const firstFuture = stages.findIndex((s) => s.status === STAGE_STATUS.FUTURE)
   const pct = firstFuture === -1 ? 100 : (firstFuture / Math.max(stages.length, 1)) * 100
+
+  // The page palette follows the stage in the middle of the screen as you scroll.
+  const listRef = useRef(/** @type {HTMLOListElement | null} */ (null))
+  const [centred, setCentred] = useState(0)
+  useEffect(() => {
+    const items = listRef.current?.querySelectorAll('[data-stage-index]')
+    if (!items?.length) return undefined
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setCentred(Number(/** @type {HTMLElement} */ (e.target).dataset.stageIndex))
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    )
+    items.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [stages])
+  usePagePalette(stages.length ? stagePalette(Math.min(centred, stages.length - 1)) : null)
   return (
     <>
       <div className="mx-auto max-w-[900px] px-4 pt-10 sm:px-6 sm:pt-14">
@@ -94,12 +113,12 @@ export default function TimelineView({ stages, header, actions }) {
           {stages.length === 0 ? (
             actions.empty
           ) : (
-            <ol className="relative flex flex-col gap-8">
+            <ol ref={listRef} className="relative flex flex-col gap-8">
               {/* Solid line for the past, dashed into the future (R-9) */}
               <span
                 className="absolute bottom-0 left-4 top-0 w-px sm:left-6"
                 style={{
-                  background: `linear-gradient(to bottom, rgb(185 161 255 / 0.7) 0, rgb(185 161 255 / 0.7) ${pct}%, transparent ${pct}%)`,
+                  background: `linear-gradient(to bottom, color-mix(in srgb, var(--color-accent-soft) 70%, transparent) 0, color-mix(in srgb, var(--color-accent-soft) 70%, transparent) ${pct}%, transparent ${pct}%)`,
                 }}
                 aria-hidden="true"
               />

@@ -17,8 +17,6 @@ import { IconChevronRight, IconMinus, IconPlus, IconReset } from '../Icons'
  * @param {(id: string) => void} props.onSelect
  * @param {string} props.ariaLabel     Name of the whole section.
  * @param {string} props.labelsLabel   Name of the group of node labels.
- * @param {string} props.vignetteRgb   Edge-darkening colour, e.g. '5 3 12'.
- * @param {number} [props.vignetteAlpha]
  * @param {import('react').ReactNode} props.header
  * @param {{ title: string, summary: string, controls: import('react').ReactNode }} props.compact
  *        One-line header used on a phone held sideways: the title and a summary,
@@ -27,7 +25,6 @@ import { IconChevronRight, IconMinus, IconPlus, IconReset } from '../Icons'
  * @param {import('react').ReactNode} [props.children]  Extra overlays (e.g. a details panel).
  * @param {string} props.hint          Desktop help text.
  * @param {string} props.mobileHint    Phone help text.
- * @param {string} [props.hintClassName] Colours of the hint bars.
  * @param {object} [props.sceneOptions]  Extra options for the scene's constructor (read once, on mount).
  * @param {import('react').MutableRefObject<any>} [props.sceneRef]  Receives the scene, for scene-specific calls.
  */
@@ -38,15 +35,12 @@ export default function OrbitSceneView({
   onSelect,
   ariaLabel,
   labelsLabel,
-  vignetteRgb,
-  vignetteAlpha = 0.75,
   header,
   compact,
   empty,
   children,
   hint,
   mobileHint,
-  hintClassName = 'border-accent-soft/15 bg-space-950/60',
   sceneOptions,
   sceneRef: outerSceneRef,
 }) {
@@ -86,12 +80,10 @@ export default function OrbitSceneView({
       <div ref={containerRef} className="absolute inset-0" />
       <div ref={labelsRef} className="pointer-events-none absolute inset-0" role="group" aria-label={labelsLabel} />
 
-      {/* Vignette so overlays stay readable */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{ background: `radial-gradient(ellipse at center, transparent 55%, rgb(${vignetteRgb} / ${vignetteAlpha}) 100%)` }}
-        aria-hidden="true"
-      />
+      {/* A dark vignette in the palette's night tone keeps the overlays readable; the
+          page palette then glows in from the corners as a gradient. */}
+      <div className="scene-vignette pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="scene-palette-glow pointer-events-none absolute inset-0" aria-hidden="true" />
 
       {short ? (
         <CompactHeader {...compact} />
@@ -121,12 +113,12 @@ export default function OrbitSceneView({
       </div>
 
       <p
-        className={`pointer-events-none absolute bottom-5 left-1/2 hidden -translate-x-1/2 rounded-full border px-4 py-2 text-xs text-mist backdrop-blur sm:block short:hidden ${hintClassName}`}
+        className={`pointer-events-none absolute bottom-5 left-1/2 hidden -translate-x-1/2 rounded-full border px-4 py-2 text-xs text-mist backdrop-blur sm:block short:hidden border-accent-soft/15 bg-[color-mix(in_srgb,var(--pal-night)_70%,transparent)]`}
       >
         {hint}
       </p>
       <p
-        className={`pointer-events-none absolute bottom-5 left-4 rounded-full border px-3 py-2 text-xs text-mist backdrop-blur sm:hidden short:bottom-3 short:left-3 short:block ${hintClassName}`}
+        className={`pointer-events-none absolute bottom-5 left-4 rounded-full border px-3 py-2 text-xs text-mist backdrop-blur sm:hidden short:bottom-3 short:left-3 short:block border-accent-soft/15 bg-[color-mix(in_srgb,var(--pal-night)_70%,transparent)]`}
       >
         {mobileHint}
       </p>
