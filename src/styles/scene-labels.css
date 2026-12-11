@@ -115,7 +115,28 @@
   background: rgb(10 6 2 / 0.62);
   border-color: rgb(255 210 140 / 0.2);
   backdrop-filter: blur(4px);
-  transition: background-color 200ms ease, border-color 200ms ease, filter 300ms ease;
+  /* Opacity fades, so labels hidden to avoid an overlap (or behind the globe) fade
+     in and out instead of popping. */
+  transition: background-color 200ms ease, border-color 200ms ease, filter 300ms ease, opacity 220ms ease;
+}
+/* A fade isn't motion, so it stays on with "reduce motion" too (reduced-motion.css
+   shortens every other transition). */
+@media (prefers-reduced-motion: reduce) {
+  .skill-label {
+    transition-duration: 200ms, 200ms, 300ms, 220ms !important;
+  }
+}
+/* On phones, long skill names end in "…" sooner, so a label fits beside its dot. */
+@media (max-width: 640px) {
+  .skill-label {
+    max-width: 46vw;
+  }
+}
+/* Label on the left of its dot (when the right side is taken or off screen). */
+.skill-label.is-flipped {
+  flex-direction: row-reverse;
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  text-align: right;
 }
 .skill-label:hover,
 .skill-label.is-hovered,
