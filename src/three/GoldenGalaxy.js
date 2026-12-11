@@ -44,6 +44,7 @@ const CORE_R = 0.55 // white-hot centre
 const INNER_R = 0.92 // inner golden layer of the globe
 const SHELL_R = 1.3 // outer, boiling golden shell
 const GLOBE_R = 1.45 // what counts as "behind the globe" for labels
+const FOV = 55 // the camera's vertical field of view (set in OrbitNodeScene)
 const RESUME_ID = '__resume'
 const STREAM_OUT = 7 // how far the outflowing lines reach
 const RAY_REACH = 8
@@ -133,9 +134,20 @@ function seededRandom(text) {
 }
 
 /** Camera distance that keeps the skills' orbits in view on any screen shape. */
-function homeDistance(container) {
+/**
+ * Where the camera starts: far enough back that the outer ring (and the skills riding
+ * it) fits the screen's width. Wide screens keep the closer, fuller view; on phones
+ * the distance is capped so the supernova doesn't shrink to a dot (the skills still
+ * orbit into view, and pinching zooms out).
+ * @param {HTMLElement} container
+ * @param {number} rise  Camera height as a share of its forward distance.
+ * @returns {number} The camera's forward distance (its height is `rise` times this).
+ */
+function homeDistance(container, rise) {
   const aspect = (container.clientWidth || 1) / (container.clientHeight || 1)
-  return Math.max(12, 9.5 / aspect)
+  const outer = RINGS[RINGS.length - 1].radius + 0.8
+  const fit = outer / (Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * aspect)
+  return THREE.MathUtils.clamp(fit, 12.7, 26) / Math.sqrt(1 + rise * rise)
 }
 
 export class GoldenGalaxy extends OrbitNodeScene {
@@ -151,10 +163,11 @@ export class GoldenGalaxy extends OrbitNodeScene {
    *        (later changes are pushed with setResume / setFilter).
    */
   constructor(container, labelLayer, { onSelect, reducedMotion = false, onResume, getState } = {}) {
-    const dist = homeDistance(container)
     // Tall screens (phones) look down on the galaxy more steeply, so it fills their height.
     const portrait = container.clientHeight > container.clientWidth
-    const home = new THREE.Vector3(0, dist * (portrait ? 0.72 : 0.34), dist)
+    const rise = portrait ? 0.72 : 0.34
+    const dist = homeDistance(container, rise)
+    const home = new THREE.Vector3(0, dist * rise, dist)
     super(container, labelLayer, {
       onSelect,
       reducedMotion,
@@ -439,6 +452,8 @@ export class GoldenGalaxy extends OrbitNodeScene {
     this.rings = []
     this.ringGeos = []
     this.ringMats = []
+    /** @type {{ radius: number, speed: number, quaternion: THREE.Quaternion }[]} */
+    this.ringFrames = []
     for (const ring of RINGS) {
       const holder = new THREE.Group()
       holder.rotation.y = ring.node
@@ -480,6 +495,13 @@ export class GoldenGalaxy extends OrbitNodeScene {
         this.ringMats.push(mat)
       }
       this.rings.push({ spin, speed: ring.spin, echoes })
+      // The ring's plane in world space (galaxy tilt, the ring's turn and tilt, without
+      // its spin), so skill nodes can be placed along it.
+      this.ringFrames.push({
+        radius: ring.radius,
+        speed: ring.spin,
+        quaternion: this.galaxy.quaternion.clone().multiply(holder.quaternion).multiply(new THREE.Quaternion().setFromEuler(spin.rotation)),
+      })
     }
   }
 
@@ -612,12 +634,14 @@ export class GoldenGalaxy extends OrbitNodeScene {
 
   // ---------------------------------------------------------------- skills
   /**
-   * One glowing node per skill, each on its own tilted orbit around the star.
+   * One glowing node per skill, spread between the golden globe and the orange-red
+   * rings: the skills are dealt out in turn to four groups, one circling close to the
+   * globe on its own tilted orbits and one riding each ring (spaced evenly round it,
+   * moving with the ring's spin).
    * @param {{ id: string, name: string, category: string }[]} skills
    */
   setItems(skills) {
     const { colorOf } = skillCategories(skills)
-    const golden = Math.PI * (3 - Math.sqrt(5))
     this.setNodes(skills, (skill) => ({
       id: skill.id,
       position: new THREE.Vector3(),
@@ -625,21 +649,35 @@ export class GoldenGalaxy extends OrbitNodeScene {
       title: skill.name,
       ariaLabel: skill.category.trim() ? `${skill.name}, ${skill.category}` : skill.name,
     }))
-    // Spread the skills evenly around the star: each orbit plane is turned by the golden
-    // angle and its start point turned back again, so the skills end up evenly spaced
-    // around the circle, on differently tilted orbits.
-    const count = this.nodes.length
+    const groups = 1 + this.ringFrames.length // group 0 = near the globe, then one per ring
+    const count = (g) => Math.ceil((this.nodes.length - g) / groups)
+    const golden = Math.PI * (3 - Math.sqrt(5))
     this.nodes.forEach((n, i) => {
       const skill = skills[i]
-      const rnd = seededRandom(skill.id)
-      const turn = i * golden
-      n.orbit = {
-        radius: 2.8 + (i % 4) * 0.85 + rnd() * 0.3,
-        phase: (Math.PI * 2 * i) / Math.max(count, 1) + turn + (rnd() - 0.5) * 0.3, // Ry(turn) shifts the angle by -turn
-        bob: rnd() * Math.PI * 2,
-        tilt: new THREE.Quaternion().setFromEuler(new THREE.Euler((((i * 0.618) % 1) - 0.5) * 1.3, turn, 0, 'YXZ')),
-        category: skill.category.trim(),
+      const group = i % groups
+      const slot = Math.floor(i / groups)
+      const around = (Math.PI * 2 * slot) / Math.max(count(group), 1)
+      if (group === 0) {
+        // Near the globe: each orbit plane turned by the golden angle (and its start
+        // point turned back again), so these skills sit evenly round the globe on
+        // differently tilted orbits.
+        const rnd = seededRandom(skill.id)
+        const turn = slot * golden
+        n.orbit = {
+          ring: -1,
+          radius: 2.8 + (slot % 3) * 0.9 + rnd() * 0.3,
+          phase: around + turn + (rnd() - 0.5) * 0.3, // Ry(turn) shifts the angle by -turn
+          bob: rnd() * Math.PI * 2,
+          tilt: new THREE.Quaternion().setFromEuler(new THREE.Euler((((slot * 0.618) % 1) - 0.5) * 1.3, turn, 0, 'YXZ')),
+        }
+      } else {
+        // On a ring, each ring's set turned a little so they don't line up.
+        n.orbit = { ring: group - 1, phase: around + group * 0.9 }
       }
+      n.orbit.category = skill.category.trim()
+      n.fade = 1
+      n.labelShown = false
+      n.hiddenAt = 0
       if (skill.category.trim()) n.label.title = skill.category.trim()
       n.label.addEventListener('pointerenter', () => (this.labelHover = n.id))
       n.label.addEventListener('pointerleave', () => {
@@ -654,9 +692,9 @@ export class GoldenGalaxy extends OrbitNodeScene {
   setFilter(category) {
     this.filter = category
     for (const n of this.nodes) {
-      const dim = category !== null && n.orbit.category !== category
-      n.sprite.material.opacity = dim ? 0.15 : 1
-      n.label.classList.toggle('is-dim', dim)
+      n.dim = category !== null && n.orbit.category !== category
+      n.sprite.material.opacity = (n.dim ? 0.15 : 1) * (n.fade ?? 1)
+      n.label.classList.toggle('is-dim', n.dim)
     }
   }
 
@@ -664,12 +702,18 @@ export class GoldenGalaxy extends OrbitNodeScene {
     const t = this.orbitTime
     for (const n of this.nodes) {
       const o = n.orbit
-      // Slower further out, roughly like real orbits; one lap takes about a minute.
-      const w = 0.1 * (2.8 / o.radius) ** 1.5
-      const a = o.phase + t * w
-      n.sprite.position
-        .set(Math.cos(a) * o.radius, Math.sin(this.time * 0.6 + o.bob) * 0.14, Math.sin(a) * o.radius)
-        .applyQuaternion(o.tilt)
+      if (o.ring < 0) {
+        // Near the globe. Slower further out, roughly like real orbits; a lap takes about a minute.
+        const a = o.phase + t * 0.1 * (2.8 / o.radius) ** 1.5
+        n.sprite.position
+          .set(Math.cos(a) * o.radius, Math.sin(this.time * 0.6 + o.bob) * 0.14, Math.sin(a) * o.radius)
+          .applyQuaternion(o.tilt)
+        continue
+      }
+      const ring = this.ringFrames[o.ring]
+      // Along the ring, at the ring's own spin speed (so the node rides it).
+      const a = o.phase + t * ring.speed
+      n.sprite.position.set(Math.cos(a) * ring.radius, Math.sin(a) * ring.radius, 0).applyQuaternion(ring.quaternion)
     }
   }
 
@@ -843,6 +887,9 @@ export class GoldenGalaxy extends OrbitNodeScene {
 
     const { fadeRange, minOpacity } = this.labelOptions
     const remeasure = this.frame % 120 === 1
+    const now = performance.now()
+    const dt = Math.min(0.1, (now - (this.lastLabelTime ?? now)) / 1000)
+    this.lastLabelTime = now
     const shown = []
     for (const n of this.nodes) {
       n.sprite.getWorldPosition(this.tmp)
@@ -850,32 +897,86 @@ export class GoldenGalaxy extends OrbitNodeScene {
       this.tmp.project(cam)
       const x = (this.tmp.x * 0.5 + 0.5) * w
       const y = (-this.tmp.y * 0.5 + 0.5) * h
-      // Hidden off screen and while passing behind the globe.
+      // Behind the globe the dot fades out (and back in) over about a quarter of a
+      // second instead of vanishing in one frame.
       const behindGlobe = dist > camDist && Math.hypot(x - gx, y - gy) < gr
+      n.fade += ((behindGlobe ? 0 : 1) - n.fade) * Math.min(1, dt * 12)
+      n.sprite.material.opacity = (n.dim ? 0.15 : 1) * n.fade
+      n.sprite.visible = n.fade > 0.02
       const visible = this.tmp.z < 1 && Math.abs(this.tmp.x) < 1.15 && Math.abs(this.tmp.y) < 1.15 && !behindGlobe
-      n.sprite.visible = !behindGlobe
       if (!visible) {
-        n.label.style.opacity = '0'
-        n.label.style.pointerEvents = 'none'
+        this.hideLabel(n, now)
         continue
       }
       const near = THREE.MathUtils.clamp(1 - (dist - camDist + 4) / fadeRange, minOpacity, 1)
-      n.label.style.transform = `translate(${x}px, ${y}px) translate(-9px, -50%) scale(${0.9 + near * 0.12})`
       if (!n.size || remeasure) n.size = { w: n.label.offsetWidth, h: n.label.offsetHeight }
       shown.push({ n, x, y, dist, near })
     }
 
-    // Declutter: nearest labels first; a label that would overlap one already shown
-    // (or the resume label) fades out until the orbits carry them apart.
-    shown.sort((a, b) => (a.n.id === this.labelHover ? -1 : b.n.id === this.labelHover ? 1 : a.dist - b.dist))
-    const hits = (r, p) => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top
+    // Declutter. Labels are placed in order: the one you're pointing at, then labels
+    // already showing (so two overlapping labels don't keep swapping places), then
+    // the nearest. Each label tries the right of its dot, then the left (so the resume
+    // label or a neighbour only hides it when both sides are taken); a label that has
+    // just been hidden waits a moment, and needs a little clear space, before coming
+    // back, so it doesn't flicker at the edge of an overlap.
+    shown.sort((a, b) => {
+      if (a.n.id === this.labelHover) return -1
+      if (b.n.id === this.labelHover) return 1
+      if (a.n.labelShown !== b.n.labelShown) return a.n.labelShown ? -1 : 1
+      return a.dist - b.dist
+    })
+    const hits = (r, p, pad) => r.left - pad < p.right && r.right + pad > p.left && r.top - pad < p.bottom && r.bottom + pad > p.top
     for (const s of shown) {
-      const box = { left: s.x - 9, top: s.y - s.n.size.h / 2, right: s.x - 9 + s.n.size.w, bottom: s.y + s.n.size.h / 2 }
-      const clash = placed.some((p) => hits(box, p))
-      if (!clash) placed.push(box)
-      s.n.label.style.opacity = String(clash ? 0 : s.near)
-      s.n.label.style.pointerEvents = clash ? 'none' : 'auto'
+      const { n, x, y } = s
+      const top = y - n.size.h / 2
+      const bottom = y + n.size.h / 2
+      const right = { left: x - 9, right: x - 9 + n.size.w, top, bottom, flip: false }
+      const left = { left: x + 9 - n.size.w, right: x + 9, top, bottom, flip: true }
+      // Prefer the side it's on now; a side that would run off the screen is skipped.
+      // If neither side fits, the label slides just enough to stay on screen (or, when
+      // the dot itself is past the edge, fades out).
+      const fits = (b) => b.left >= 6 && b.right <= w - 6
+      let sides = (n.flipped ? [left, right] : [right, left]).filter(fits)
+      if (!sides.length) {
+        if (x < 0 || x > w) {
+          this.hideLabel(n, now)
+          this.positionLabel(n, x, y, s.near)
+          continue
+        }
+        const dx = Math.max(6 - right.left, Math.min(0, w - 6 - right.right))
+        sides = [{ ...right, left: right.left + dx, right: right.right + dx, dx }]
+      }
+      const pad = n.labelShown ? 0 : 6
+      const waiting = !n.labelShown && n.id !== this.labelHover && now - n.hiddenAt < 300
+      const box = waiting ? null : sides.find((b) => !placed.some((p) => hits(b, p, pad)))
+      if (!box) {
+        this.hideLabel(n, now)
+        // Keep it moving with its dot while it fades out.
+        this.positionLabel(n, x, y, s.near)
+        continue
+      }
+      placed.push(box)
+      n.flipped = box.flip
+      n.labelShown = true
+      this.positionLabel(n, x + (box.dx ?? 0), y, s.near)
+      n.label.style.opacity = String(s.near)
+      n.label.style.pointerEvents = 'auto'
     }
+  }
+
+  /** @param {any} n @param {number} x @param {number} y @param {number} near */
+  positionLabel(n, x, y, near) {
+    n.label.classList.toggle('is-flipped', !!n.flipped)
+    const shift = n.flipped ? 'calc(-100% + 9px)' : '-9px'
+    n.label.style.transform = `translate(${x}px, ${y}px) translate(${shift}, -50%) scale(${0.9 + near * 0.12})`
+  }
+
+  /** Fades a label out (CSS does the fade) and remembers when, for the comeback delay. @param {any} n @param {number} now */
+  hideLabel(n, now) {
+    if (n.labelShown) n.hiddenAt = now
+    n.labelShown = false
+    n.label.style.opacity = '0'
+    n.label.style.pointerEvents = 'none'
   }
 
   disposeScene() {
