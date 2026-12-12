@@ -25,7 +25,7 @@ export default function ProfileCard({ onEdit }) {
       custom={1}
       initial="hidden"
       animate="show"
-      className="glass-clear flex flex-col gap-4 rounded-[2rem] p-4 sm:p-6"
+      className="glass-clear flex h-full flex-col gap-4 rounded-[2rem] p-4 sm:p-6"
       aria-label="Profile summary"
     >
       <div className="soft-panel soft-panel-accent rounded-[1.5rem] p-6">
