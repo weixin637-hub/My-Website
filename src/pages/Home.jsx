@@ -12,6 +12,7 @@ import ProfileCard from '../components/home/ProfileCard'
 import AboutSection from '../components/home/AboutSection'
 import ExploreCard, { GalaxyArt, RoadmapArt, SupernovaCardArt, VortexCardArt } from '../components/home/ExploreCard'
 import { rise } from '../components/home/motion'
+import Tilt from '../components/ui/Tilt'
 import { IconArrowRight, IconSpark } from '../components/Icons'
 
 export default function Home() {
@@ -26,54 +27,62 @@ export default function Home() {
       <CosmicBackground />
       <div className="relative mx-auto max-w-[1200px] px-4 pt-8 sm:px-6 sm:pt-12">
         <section className="relative grid gap-6 lg:grid-cols-[1.15fr_1fr]" aria-labelledby="hero-heading">
-          <motion.div
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            className="glass-clear flex flex-col justify-center rounded-[2rem] p-6 sm:p-10 lg:p-14"
-          >
-            {current && (
-              <p className="pill w-fit border-accent-soft/35 bg-accent/10 text-ink">
-                <IconSpark className="h-4 w-4 text-accent-soft" />
-                Now: {current.course || current.school}
-              </p>
-            )}
-            <p className="eyebrow mt-8">Personal profile</p>
-            <h1
-              id="hero-heading"
-              className="text-gradient mt-4 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl"
+          <Tilt max={3} className="h-full">
+            <motion.div
+              variants={rise}
+              initial="hidden"
+              animate="show"
+              className="glass-clear flex h-full flex-col justify-center rounded-[2rem] p-6 sm:p-10 lg:p-14"
             >
-              Heya! I'm {profile.name}!
-            </h1>
-            <p className="mt-6 max-w-[52ch] text-lg text-mist">
-              {profile.tagline}. Travel through the planets of my life so far, or dive into a galaxy where every
-              star is a certificate I've earned.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/roadmap" className="btn btn-primary">
-                Explore my journey
-                <IconArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/certifications" className="btn btn-ghost">
-                Enter the galaxy
-              </Link>
-            </div>
-            <p className="mt-8 text-sm text-haze">Last updated {formatDateTime(data.updatedAt)}</p>
-          </motion.div>
+              {current && (
+                <p className="pill w-fit border-accent-soft/35 bg-accent/10 text-ink">
+                  <IconSpark className="h-4 w-4 text-accent-soft" />
+                  Now: {current.course || current.school}
+                </p>
+              )}
+              <p className="eyebrow mt-8">Personal profile</p>
+              <h1
+                id="hero-heading"
+                className="text-gradient mt-4 font-display text-5xl font-semibold leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl"
+              >
+                Heya! I'm {profile.name}!
+              </h1>
+              <p className="mt-6 max-w-[52ch] text-lg text-mist">
+                {profile.tagline}. Travel through the planets of my life so far, or dive into a galaxy where every
+                star is a certificate I've earned.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link to="/roadmap" className="btn btn-primary">
+                  Explore my journey
+                  <IconArrowRight className="h-4 w-4" />
+                </Link>
+                <Link to="/certifications" className="btn btn-ghost">
+                  Enter the galaxy
+                </Link>
+              </div>
+              <p className="mt-8 text-sm text-haze">Last updated {formatDateTime(data.updatedAt)}</p>
+            </motion.div>
+          </Tilt>
 
-          <ProfileCard onEdit={() => setEditingProfile(true)} />
+          <Tilt max={3} className="h-full">
+            <ProfileCard onEdit={() => setEditingProfile(true)} />
+          </Tilt>
         </section>
 
-        <AboutSection />
+        <Tilt max={2}>
+          <AboutSection />
+        </Tilt>
 
         <section className="mt-20" aria-labelledby="explore-heading">
           {/* In a glass box, so the galaxy's particles never run through the heading. */}
-          <div className="glass-clear mx-auto w-fit max-w-full rounded-[2rem] px-8 py-6 text-center sm:px-12">
-            <p className="eyebrow">Explore</p>
-            <h2 id="explore-heading" className="mt-3 font-display text-3xl font-semibold text-ink sm:text-4xl">
-              Choose your destination
-            </h2>
-          </div>
+          <Tilt max={4} className="mx-auto w-fit max-w-full">
+            <div className="glass-clear w-fit max-w-full rounded-[2rem] px-8 py-6 text-center sm:px-12">
+              <p className="eyebrow">Explore</p>
+              <h2 id="explore-heading" className="mt-3 font-display text-3xl font-semibold text-ink sm:text-4xl">
+                Choose your destination
+              </h2>
+            </div>
+          </Tilt>
           {/* minmax(0, 1fr): the cards never grow wider than the screen to fit their content. */}
           <ul className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
             <ExploreCard

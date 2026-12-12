@@ -3,6 +3,7 @@ import { prefersReducedMotion } from '../../utils/webgl'
 import { SHORT_LANDSCAPE_QUERY } from '../../utils/screen'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { IconChevronRight, IconMinus, IconPlus, IconReset } from '../Icons'
+import Tilt from '../ui/Tilt'
 
 /**
  * Full-screen frame for an orbit-style 3D scene (certificate galaxy, projects
@@ -90,9 +91,11 @@ export default function OrbitSceneView({
       ) : (
         <div className="pointer-events-none absolute inset-x-0 top-0 p-3 sm:p-6">
           {/* Phones and tablets get a compact card that hugs its contents, so the scene stays visible. */}
-          <div className="glass pointer-events-auto w-fit max-w-full rounded-2xl px-3.5 py-3 lg:w-auto lg:max-w-xl lg:rounded-3xl lg:p-6">
-            {header}
-          </div>
+          <Tilt max={4} className="pointer-events-auto w-fit max-w-full lg:w-auto lg:max-w-xl">
+            <div className="glass pointer-events-auto w-fit max-w-full rounded-2xl px-3.5 py-3 lg:w-auto lg:max-w-xl lg:rounded-3xl lg:p-6">
+              {header}
+            </div>
+          </Tilt>
         </div>
       )}
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { IconArrowRight } from '../Icons'
+import Tilt from '../ui/Tilt'
 import { prefersReducedMotion } from '../../utils/webgl'
 import { rise } from './motion'
 import { canvasSize, drawPlanet } from './planetArt'
@@ -144,24 +145,26 @@ export const SupernovaCardArt = () => <CanvasArt create={createSupernova} />
 export default function ExploreCard({ to, eyebrow, title, description, stat, cta, art, index }) {
   return (
     <motion.li variants={rise} custom={index} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }}>
-      <Link
-        to={to}
-        className="glass-clear group flex h-full flex-col rounded-[2rem] p-6 transition-transform duration-300 hover:-translate-y-1.5 focus-visible:-translate-y-1.5 sm:p-8"
-      >
-        <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full bg-accent/10 blur-3xl transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-        {art}
-        {/* Wraps on very narrow screens, so the pill drops below the label instead of widening the card. */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p className="eyebrow">{eyebrow}</p>
-          <span className="pill mr-3 sm:mr-5">{stat}</span>
-        </div>
-        <h3 className="mt-3 break-words font-display text-2xl font-semibold text-ink sm:text-3xl">{title}</h3>
-        <p className="mt-3 flex-1 break-words text-mist">{description}</p>
-        <span className="mt-6 inline-flex items-center gap-2 font-semibold text-accent-soft">
-          {cta}
-          <IconArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
-        </span>
-      </Link>
+      <Tilt className="h-full">
+        <Link
+          to={to}
+          className="glass-clear group flex h-full flex-col rounded-[2rem] p-6 transition-transform duration-300 hover:-translate-y-1.5 focus-visible:-translate-y-1.5 sm:p-8"
+        >
+          <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full bg-accent/10 blur-3xl transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
+          {art}
+          {/* Wraps on very narrow screens, so the pill drops below the label instead of widening the card. */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <p className="eyebrow">{eyebrow}</p>
+            <span className="pill mr-3 sm:mr-5">{stat}</span>
+          </div>
+          <h3 className="mt-3 break-words font-display text-2xl font-semibold text-ink sm:text-3xl">{title}</h3>
+          <p className="mt-3 flex-1 break-words text-mist">{description}</p>
+          <span className="mt-6 inline-flex items-center gap-2 font-semibold text-accent-soft">
+            {cta}
+            <IconArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+          </span>
+        </Link>
+      </Tilt>
     </motion.li>
   )
 }

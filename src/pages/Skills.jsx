@@ -12,6 +12,7 @@ import { categoryName, skillCategories } from '../data/skillColors'
 import { GoldenGalaxy } from '../three/GoldenGalaxy'
 import OrbitSceneView from '../components/scene/OrbitSceneView'
 import ViewToggle from '../components/ui/ViewToggle'
+import Tilt from '../components/ui/Tilt'
 import ResumeActions, { NEW_TAB_PDF_QUERY } from '../components/skills/ResumeActions'
 import ResumeViewer from '../components/skills/ResumeViewer'
 import SkillList from '../components/skills/SkillList'
@@ -245,13 +246,15 @@ export default function Skills() {
         <>
           <div className="mx-auto max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
             {header}
-            <section className="resume-panel mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[2rem] px-6 py-6" aria-label="Resume">
-              <div>
-                <h2 className="font-display text-xl font-semibold text-amber-50">My Resume</h2>
-                <p className="mt-1 text-sm text-mist">{resume ? 'View it here or download the PDF.' : editing ? 'Upload a PDF (max 10 MB).' : 'Coming soon.'}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">{resumeActions(true)}</div>
-            </section>
+            <Tilt max={2} className="mt-8">
+              <section className="resume-panel flex flex-wrap items-center justify-between gap-4 rounded-[2rem] px-6 py-6" aria-label="Resume">
+                <div>
+                  <h2 className="font-display text-xl font-semibold text-amber-50">My Resume</h2>
+                  <p className="mt-1 text-sm text-mist">{resume ? 'View it here or download the PDF.' : editing ? 'Upload a PDF (max 10 MB).' : 'Coming soon.'}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">{resumeActions(true)}</div>
+              </section>
+            </Tilt>
             <div className="mt-8">
               {skills.length ? (
                 <SkillList skills={skills} categories={categories} colorOf={colorOf} editing={editing} onEdit={openEdit} />

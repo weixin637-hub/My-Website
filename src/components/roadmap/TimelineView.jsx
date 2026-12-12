@@ -8,6 +8,7 @@ import { sanitizeHtml } from '../../utils/sanitize'
 import Footer from '../Footer'
 import StatusBadge from './StatusBadge'
 import StageActions from './StageActions'
+import Tilt from '../ui/Tilt'
 
 /* ------------------------------------------------------------------ */
 /* Timeline view: vertical list, also the no-WebGL fallback (R-1..R-4)  */
@@ -37,50 +38,52 @@ function TimelineItem({ stage, index, total, actions }) {
         }}
         aria-hidden="true"
       />
-      <article className="glass relative overflow-hidden rounded-3xl">
-        {stage.image && (
-          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-            <img src={stage.image} alt="" loading="lazy" className="h-full w-full object-cover opacity-35 blur-[2px]" />
-            <div className="absolute inset-0 bg-gradient-to-r from-space-950/95 via-space-950/75 to-space-950/40" />
-          </div>
-        )}
-        <div className="relative p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={stage.status} />
-            <span className="text-sm text-haze">{formatPeriod(stage)}</span>
-          </div>
-          <p className="eyebrow mt-4">{stage.label}</p>
-          <h3 className="mt-2 font-display text-2xl font-semibold text-ink">{stage.school}</h3>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm mt-4"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-          >
-            {open ? 'Show less' : 'Show details'}
-          </button>
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                {stage.course && <p className="mt-4 font-medium text-accent-soft">{stage.course}</p>}
-                {stage.description && (
-                  <div className="prose-space mt-3" dangerouslySetInnerHTML={{ __html: sanitizeHtml(stage.description) }} />
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-          {actions.editing && (
-            <div className="mt-5 border-t border-white/10 pt-4">
-              <StageActions stage={stage} index={index} total={total} vertical {...actions} />
+      <Tilt max={2.5}>
+        <article className="glass relative overflow-hidden rounded-3xl">
+          {stage.image && (
+            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+              <img src={stage.image} alt="" loading="lazy" className="h-full w-full object-cover opacity-35 blur-[2px]" />
+              <div className="absolute inset-0 bg-gradient-to-r from-space-950/95 via-space-950/75 to-space-950/40" />
             </div>
           )}
-        </div>
-      </article>
+          <div className="relative p-6 sm:p-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={stage.status} />
+              <span className="text-sm text-haze">{formatPeriod(stage)}</span>
+            </div>
+            <p className="eyebrow mt-4">{stage.label}</p>
+            <h3 className="mt-2 font-display text-2xl font-semibold text-ink">{stage.school}</h3>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm mt-4"
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+            >
+              {open ? 'Show less' : 'Show details'}
+            </button>
+            <AnimatePresence initial={false}>
+              {open && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden"
+                >
+                  {stage.course && <p className="mt-4 font-medium text-accent-soft">{stage.course}</p>}
+                  {stage.description && (
+                    <div className="prose-space mt-3" dangerouslySetInnerHTML={{ __html: sanitizeHtml(stage.description) }} />
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+            {actions.editing && (
+              <div className="mt-5 border-t border-white/10 pt-4">
+                <StageActions stage={stage} index={index} total={total} vertical {...actions} />
+              </div>
+            )}
+          </div>
+        </article>
+      </Tilt>
     </motion.li>
   )
 }

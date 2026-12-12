@@ -9,6 +9,7 @@ import { stagePalette, usePagePalette } from '../../theme/palette'
 import StatusBadge from './StatusBadge'
 import StageActions from './StageActions'
 import StageBackdrop from './StageBackdrop'
+import Tilt from '../ui/Tilt'
 import { IconArrowLeft, IconArrowRight, IconChevronRight, IconMinus, IconPlus } from '../Icons'
 
 /* ------------------------------------------------------------------ */
@@ -103,65 +104,69 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
           the column moves to the left at full height, like on desktop, and the planet
           is shifted right to make room (see PlanetJourney.resize). */}
       <div className="pointer-events-none absolute inset-x-3 top-3 bottom-24 flex flex-col justify-between gap-3 sm:inset-x-6 sm:top-6 lg:bottom-6 lg:right-auto lg:w-[420px] lg:justify-start lg:gap-4 short:bottom-2 short:left-3 short:right-auto short:top-2 short:w-[min(46%,380px)] short:justify-start short:gap-2">
-        <div className="pointer-events-auto shrink-0">{header}</div>
+        <Tilt max={4} className="pointer-events-auto max-w-md shrink-0 short:max-w-none">
+          {header}
+        </Tilt>
 
         {/* Detail panel (R-2) */}
-        <AnimatePresence mode="wait">
-          {stage && (
-            <motion.article
-              key={stage.id}
-              initial={{ opacity: 0, x: -24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 24 }}
-              transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-              className="glass pointer-events-auto min-h-0 max-h-[46dvh] overflow-y-auto rounded-3xl p-5 lg:max-h-none lg:p-7 short:max-h-none short:flex-1 short:rounded-2xl short:p-4"
-              aria-live="polite"
-            >
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={stage.status} />
-              <span className="text-xs text-haze">
-                Stage {active + 1} of {stages.length}
-              </span>
-            </div>
-            <p className="eyebrow mt-4 short:mt-2">{stage.label}</p>
-            <h2 className="mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl short:mt-1 short:text-xl">{stage.school}</h2>
-            <p className="mt-1 text-sm text-haze">{formatPeriod(stage)}</p>
-
-            <AnimatePresence initial={false}>
-              {expanded && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="overflow-hidden"
-                >
-                  {stage.course && <p className="mt-4 font-medium text-accent-soft">{stage.course}</p>}
-                  {stage.description && (
-                    <div className="prose-space mt-3 text-[0.95rem]" dangerouslySetInnerHTML={{ __html: sanitizeHtml(stage.description) }} />
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm mt-5 short:mt-3"
-              onClick={() => setExpanded((e) => !e)}
-              aria-expanded={expanded}
-            >
-              {expanded ? 'Show less' : 'Explore this planet'}
-              <IconChevronRight className={`h-4 w-4 transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
-            </button>
-
-            {actions.editing && (
-              <div className="mt-5 border-t border-white/10 pt-4">
-                <StageActions stage={stage} index={active} total={stages.length} {...actions} />
+        <Tilt max={3} className="pointer-events-auto flex min-h-0 flex-col short:flex-1">
+          <AnimatePresence mode="wait">
+            {stage && (
+              <motion.article
+                key={stage.id}
+                initial={{ opacity: 0, x: -24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 24 }}
+                transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+                className="glass pointer-events-auto min-h-0 max-h-[46dvh] overflow-y-auto rounded-3xl p-5 lg:max-h-none lg:p-7 short:max-h-none short:flex-1 short:rounded-2xl short:p-4"
+                aria-live="polite"
+              >
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={stage.status} />
+                <span className="text-xs text-haze">
+                  Stage {active + 1} of {stages.length}
+                </span>
               </div>
+              <p className="eyebrow mt-4 short:mt-2">{stage.label}</p>
+              <h2 className="mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl short:mt-1 short:text-xl">{stage.school}</h2>
+              <p className="mt-1 text-sm text-haze">{formatPeriod(stage)}</p>
+
+              <AnimatePresence initial={false}>
+                {expanded && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="overflow-hidden"
+                  >
+                    {stage.course && <p className="mt-4 font-medium text-accent-soft">{stage.course}</p>}
+                    {stage.description && (
+                      <div className="prose-space mt-3 text-[0.95rem]" dangerouslySetInnerHTML={{ __html: sanitizeHtml(stage.description) }} />
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm mt-5 short:mt-3"
+                onClick={() => setExpanded((e) => !e)}
+                aria-expanded={expanded}
+              >
+                {expanded ? 'Show less' : 'Explore this planet'}
+                <IconChevronRight className={`h-4 w-4 transition-transform ${expanded ? '-rotate-90' : 'rotate-90'}`} />
+              </button>
+
+              {actions.editing && (
+                <div className="mt-5 border-t border-white/10 pt-4">
+                  <StageActions stage={stage} index={active} total={stages.length} {...actions} />
+                </div>
+              )}
+              </motion.article>
             )}
-            </motion.article>
-          )}
-        </AnimatePresence>
+          </AnimatePresence>
+        </Tilt>
       </div>
 
       {/* Bottom navigator */}
