@@ -1,0 +1,6 @@
+# How to report a security problem with this website (RFC 9116).
+Contact: https://github.com/weixin637-hub/My-Website/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://weixin-astralgalaxy-portfolio.vercel.app/.well-known/security.txt
+Policy: https://github.com/weixin637-hub/My-Website/blob/main/SECURITY.md

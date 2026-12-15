@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { formatPeriod } from '../../utils/format'
 import { STAGE_STATUS } from '../../types'
-import { sanitizeHtml } from '../../utils/sanitize'
+import { sanitizedMarkup } from '../../utils/sanitize'
 import { prefersReducedMotion } from '../../utils/webgl'
 import { PlanetJourney } from '../../three/PlanetJourney'
 import { stagePalette, usePagePalette } from '../../theme/palette'
@@ -142,7 +142,7 @@ export default function JourneyView({ stages, header, actions, modalOpen }) {
                   >
                     {stage.course && <p className="mt-4 font-medium text-accent-soft">{stage.course}</p>}
                     {stage.description && (
-                      <div className="prose-space mt-3 text-[0.95rem]" dangerouslySetInnerHTML={{ __html: sanitizeHtml(stage.description) }} />
+                      <div className="prose-space mt-3 text-[0.95rem]" dangerouslySetInnerHTML={{ __html: sanitizedMarkup(stage.description) }} />
                     )}
                   </motion.div>
                 )}

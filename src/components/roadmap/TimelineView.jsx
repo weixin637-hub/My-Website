@@ -4,7 +4,7 @@ import { formatPeriod } from '../../utils/format'
 import { stageColor } from '../../three/palettes'
 import { stagePalette, usePagePalette } from '../../theme/palette'
 import { STAGE_STATUS } from '../../types'
-import { sanitizeHtml } from '../../utils/sanitize'
+import { sanitizedMarkup } from '../../utils/sanitize'
 import Footer from '../Footer'
 import StatusBadge from './StatusBadge'
 import StageActions from './StageActions'
@@ -71,7 +71,7 @@ function TimelineItem({ stage, index, total, actions }) {
                 >
                   {stage.course && <p className="mt-4 font-medium text-accent-soft">{stage.course}</p>}
                   {stage.description && (
-                    <div className="prose-space mt-3" dangerouslySetInnerHTML={{ __html: sanitizeHtml(stage.description) }} />
+                    <div className="prose-space mt-3" dangerouslySetInnerHTML={{ __html: sanitizedMarkup(stage.description) }} />
                   )}
                 </motion.div>
               )}

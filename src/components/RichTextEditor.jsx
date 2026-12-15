@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { sanitizeHtml } from '../utils/sanitize'
+import { sanitizeHtml, sanitizedMarkup } from '../utils/sanitize'
 import { IconBold, IconItalic, IconLink, IconList } from './Icons'
 
 /**
@@ -14,7 +14,7 @@ export default function RichTextEditor({ label, value, onChange, maxLength, erro
   // Initialise content once; afterwards the DOM is the source of truth while typing.
   useEffect(() => {
     if (ref.current) {
-      ref.current.innerHTML = sanitizeHtml(value || '')
+      ref.current.innerHTML = sanitizedMarkup(value || '')
       setCount((ref.current.textContent || '').trim().length)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

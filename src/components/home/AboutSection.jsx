@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { useSiteData } from '../../store/SiteDataContext'
 import { useAuth } from '../../store/AuthContext'
 import { useToast } from '../../store/ToastContext'
-import { sanitizeHtml } from '../../utils/sanitize'
+import { sanitizedMarkup } from '../../utils/sanitize'
 import RichTextEditor from '../RichTextEditor'
 import { IconEdit } from '../Icons'
 import { rise } from './motion'
@@ -67,7 +67,7 @@ export default function AboutSection() {
         ) : (
           <div
             className="prose-space max-w-[68ch] text-base sm:text-lg"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.profile.about) }}
+            dangerouslySetInnerHTML={{ __html: sanitizedMarkup(data.profile.about) }}
           />
         )}
       </div>

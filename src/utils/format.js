@@ -1,4 +1,6 @@
 // @ts-check
+import { parseInert } from './sanitize'
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** "2025-04" -> "Apr 2025". Returns "" for empty input. */
@@ -39,9 +41,7 @@ export function plural(n, one, many = `${one}s`) {
 /** Plain-text length of an HTML string (for rich-text character limits). */
 export function textLength(html) {
   if (!html) return 0
-  const div = document.createElement('div')
-  div.innerHTML = html
-  return (div.textContent || '').trim().length
+  return (parseInert(html).body.textContent || '').trim().length
 }
 
 /** Display name for each roadmap stage status. @type {Record<import('../types').StageStatus, string>} */

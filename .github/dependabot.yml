@@ -17,3 +17,12 @@ updates:
           - "minor"
           - "patch"
     open-pull-requests-limit: 5
+
+  # The actions used by the workflows in .github/workflows (pinned to exact commits).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
