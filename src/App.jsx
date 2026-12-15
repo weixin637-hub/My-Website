@@ -22,6 +22,9 @@ const Projects = lazy(() => import('./pages/Projects'))
 const Skills = lazy(() => import('./pages/Skills'))
 
 /** The page palette's background glows (styled in base.css), behind everything. */
+/** Pages that draw their own (realistic) stars instead of the plain starfield. */
+const OWN_STARS = ['/roadmap', '/projects', '/skills']
+
 const PageGlow = () => <div className="page-glow pointer-events-none fixed inset-0 -z-20" aria-hidden="true" />
 
 function Shell() {
@@ -63,7 +66,7 @@ function Shell() {
         Skip to content
       </a>
       <PageGlow />
-      {!isHome && <Starfield />}
+      {!isHome && !OWN_STARS.includes(pathname) && <Starfield />}
       <Nav />
       <main id="main">
         {/* One failing page shows a recoverable message; the nav keeps working. */}

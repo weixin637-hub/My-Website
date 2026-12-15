@@ -292,7 +292,7 @@ void main() {
   float n = noise1p(x + uSeed, P) * 0.68 + noise1p(x * 2.0 + uSeed * 3.0, P * 2.0) * 0.32;
   float drift = noise1p(x * 0.5 + uTime * 0.15 + uSeed, P * 0.5);
   // Movement lights up more of the ring (the gaps close a little).
-  float seg = smoothstep(0.5 - uSoft - uHeat * 0.12, 0.62 + uSoft * 0.5, n * 0.8 + drift * 0.25);
+  float seg = smoothstep(0.4 - uSoft - uHeat * 0.12, 0.54 + uSoft * 0.5, n * 0.8 + drift * 0.25);
   float flick = 0.7 + 0.3 * noise1p(x * 6.0 - uTime * 2.6 + uSeed, P * 6.0);
   float ndv = abs(dot(normalize(vN), normalize(vView)));
   vec3 col = mix(uColor, uHot, pow(ndv, 3.0) * seg);

@@ -13,6 +13,7 @@ import ViewToggle from '../components/ui/ViewToggle'
 import EmptyState from '../components/ui/EmptyState'
 import JourneyView from '../components/roadmap/JourneyView'
 import TimelineView from '../components/roadmap/TimelineView'
+import RealisticStarfield from '../components/RealisticStarfield'
 import { IconList, IconPlanet, IconPlus } from '../components/Icons'
 
 const VIEW_OPTIONS = [
@@ -102,7 +103,10 @@ export default function Roadmap() {
       {view === 'journey' ? (
         <JourneyView stages={stages} header={header} actions={actions} modalOpen={modalOpen} />
       ) : (
-        <TimelineView stages={stages} header={header} actions={actions} />
+        <>
+          <RealisticStarfield />
+          <TimelineView stages={stages} header={header} actions={actions} />
+        </>
       )}
       <StageForm open={form.open} stage={form.stage} onClose={() => setForm({ open: false, stage: null })} />
       <ConfirmDialog
