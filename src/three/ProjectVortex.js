@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { OrbitNodeScene } from './OrbitNodeScene'
 import { VORTEX_NODE_COLORS } from './palettes'
 import { gauss } from './random'
-import { NebulaSky, Starfield } from './starfield'
+import { NebulaSky } from './nebulaSky'
+import { StarCloud, StarSphere } from './realisticStars'
 import { SpacetimeGrid } from './spacetimeGrid'
 import { strandVertex, strandFragment, pointVertex, pointFragment, rimVertex, rimFragment } from './shaders/vortex'
 
@@ -70,12 +71,14 @@ export class ProjectVortex extends OrbitNodeScene {
 
     this.buildStrands(this.mobile ? 520 : 1100, 48)
     this.buildCore(this.mobile ? 1800 : 3200)
-    this.buildDust(this.mobile ? 700 : 1400)
+    // Realistic stars floating around the hourglass, for depth as you orbit and zoom.
+    this.dust = new StarCloud({ pixelRatio: this.pixelRatio, count: 500, inner: 12, outer: 57, reducedMotion })
+    this.scene.add(this.dust.points)
     // Grid "space-time" floors above and below that curve into the hourglass.
     this.grid = new SpacetimeGrid({ waist: WAIST, flare: FLARE, halfH: HALF_H, mobile: this.mobile, reducedMotion })
     this.scene.add(this.grid.group)
     // Background sky, so it isn't plain black: faint purple/blue nebula clouds
-    // on a huge sphere, with distant twinkling stars in front of them.
+    // on a huge sphere, with the same realistic stars as the UI boxes in front.
     this.nebula = new NebulaSky({
       radius: 160, // inside the camera's far plane (200); update() keeps it centred on the camera
       colors: ['#5b2a9e', '#2b3f9e', '#9e2f86', '#1d2f7a'],
@@ -84,13 +87,8 @@ export class ProjectVortex extends OrbitNodeScene {
       reducedMotion,
     })
     this.scene.add(this.nebula.mesh)
-    this.stars = new Starfield({
-      count: this.mobile ? 1400 : 3000,
-      radiusMin: 70,
-      radiusMax: 150, // inside the camera's far plane (200); centred on the camera like the nebula
-      pixelRatio: this.pixelRatio,
-      reducedMotion,
-    })
+    this.stars = new StarSphere({ pixelRatio: this.pixelRatio, reducedMotion })
+    this.stars.fit(container.clientWidth, container.clientHeight, this.camera.fov)
     this.scene.add(this.stars.points)
 
     // Intro: start deep among the strands, then pull out to reveal the hourglass.
@@ -265,35 +263,6 @@ export class ProjectVortex extends OrbitNodeScene {
     this.core.add(this.nodeGroup)
   }
 
-  /** Faint drifting dust for depth. */
-  buildDust(count) {
-    const pos = new Float32Array(count * 3)
-    const rnd = new Float32Array(count)
-    for (let i = 0; i < count; i++) {
-      const v = new THREE.Vector3().randomDirection().multiplyScalar(12 + Math.random() * 45)
-      pos.set([v.x, v.y, v.z], i * 3)
-      rnd[i] = Math.random()
-    }
-    this.dustGeo = new THREE.BufferGeometry()
-    this.dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    this.dustGeo.setAttribute('aRand', new THREE.BufferAttribute(rnd, 1))
-    this.dustMat = new THREE.ShaderMaterial({
-      vertexShader: pointVertex,
-      fragmentShader: pointFragment,
-      uniforms: {
-        uSize: { value: 60 * this.pixelRatio },
-        uTime: { value: 0 },
-        uColor: { value: new THREE.Color('#ffe7c2') },
-        uOpacity: { value: 0.5 },
-      },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    })
-    this.dust = new THREE.Points(this.dustGeo, this.dustMat)
-    this.scene.add(this.dust)
-  }
-
   /**
    * One glowing node per project, spread evenly *inside* the orange ball.
    * @param {{ id: string, name: string }[]} projects
@@ -322,16 +291,15 @@ export class ProjectVortex extends OrbitNodeScene {
   update(dt, t) {
     this.strandMat.uniforms.uTime.value = t
     this.coreMat.uniforms.uTime.value = t
-    this.dustMat.uniforms.uTime.value = t
+    this.dust.update(t)
     this.grid.update(t)
-    this.stars.update(dt, t)
     this.nebula.update(dt)
     // Keep the sky centred on the camera. Zooming towards the cursor and panning move
     // the camera's focus point away from the centre, and once the camera was more than
     // 40 from it, the far side of the sky lay beyond the far plane (200) and was clipped,
     // leaving a black circle around the vortex.
     this.nebula.mesh.position.copy(this.camera.position)
-    this.stars.points.position.copy(this.camera.position)
+    this.stars.update(dt, t, this.camera)
 
     // Slow spin of the hourglass; the core keeps turning (paused while a project is open).
     this.strands.rotation.y += dt * 0.06 * this.speed
@@ -349,11 +317,18 @@ export class ProjectVortex extends OrbitNodeScene {
     this.halo.material.opacity = 0.42 + pulse * 0.3
   }
 
+  resize() {
+    super.resize()
+    const { clientWidth: w, clientHeight: h } = this.container
+    if (w && h) this.stars?.fit(w, h, this.camera.fov)
+  }
+
   disposeScene() {
     this.stars.dispose()
+    this.dust.dispose()
     this.nebula.dispose()
     this.grid.dispose()
-    ;[this.strandGeo, this.coreGeo, this.gridGeo, this.rimGeo, this.dustGeo].forEach((g) => g.dispose())
-    ;[this.strandMat, this.coreMat, this.gridMat, this.rimMat, this.dustMat, this.halo.material].forEach((m) => m.dispose())
+    ;[this.strandGeo, this.coreGeo, this.gridGeo, this.rimGeo].forEach((g) => g.dispose())
+    ;[this.strandMat, this.coreMat, this.gridMat, this.rimMat, this.halo.material].forEach((m) => m.dispose())
   }
 }

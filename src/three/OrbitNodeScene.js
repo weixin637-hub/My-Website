@@ -306,6 +306,11 @@ export class OrbitNodeScene {
     this.renderer.setSize(w, h)
   }
 
+  /** Draw one frame (subclasses may draw in several steps). */
+  render() {
+    this.renderer.render(this.scene, this.camera)
+  }
+
   updateLabels() {
     const w = this.container.clientWidth
     const h = this.container.clientHeight
@@ -357,7 +362,7 @@ export class OrbitNodeScene {
     }
 
     this.controls.update()
-    this.renderer.render(this.scene, this.camera)
+    this.render()
     this.updateLabels()
   }
 

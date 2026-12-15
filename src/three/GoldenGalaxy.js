@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { OrbitNodeScene } from './OrbitNodeScene'
-import { Starfield } from './starfield'
+import { StarCloud, StarSphere } from './realisticStars'
+import { MEGA_REACH, MegaRings } from './megaRings'
+import { SpaceLens } from './spaceLens'
 import { gauss } from './random'
 import { makeBloomTexture, makeSpikeTexture } from './textures'
 import { createNodeLabel } from './labels'
@@ -32,12 +34,15 @@ import {
  *
  * At the centre is a golden, white-hot globe; the resume is a node floating
  * inside it (click it, or its label, to open the PDF). Each skill is a
- * glowing node floating on its own tilted orbit around the globe.
+ * glowing node floating on its own tilted orbit around the globe. Around all of
+ * it turns a giant machine of nested metal hoops (megaRings.js), which bends the
+ * space around it like a black hole does (spaceLens.js).
  *
- * Moving the camera (drag, zoom, pan) builds up "energy": the fire rings
- * ring like struck bells (a wave runs round them, they swell, gain an echo
- * ring and burn brighter) and the globe swells and flares, then everything
- * wobbles back to rest, as in the reference videos.
+ * Turning or panning the camera builds up "energy": the fire rings ring like
+ * struck bells (a wave runs round them, they swell, gain an echo ring and burn
+ * brighter) and the globe swells and flares, then everything wobbles back to
+ * rest, as in the reference videos. Zooming only brightens the glow: nothing
+ * tilts, swells or wobbles, so scrolling simply moves you closer or further.
  */
 
 const CORE_R = 0.55 // white-hot centre
@@ -50,10 +55,11 @@ const STREAM_OUT = 7 // how far the outflowing lines reach
 const RAY_REACH = 8
 
 const RINGS = [
-  // Spread well apart and outside the flowing lines (which reach STREAM_OUT).
-  { radius: 7.6, tilt: 0.3, node: 0.5, spin: 0.06, seed: 1.7 },
-  { radius: 9.1, tilt: -0.2, node: 1.9, spin: -0.045, seed: 8.3 },
-  { radius: 10.7, tilt: 0.14, node: 3.1, spin: 0.03, seed: 15.1 },
+  // Spread well apart, outside the flowing lines (which reach STREAM_OUT) and inside
+  // the machine's innermost hoop (see megaRings.js).
+  { radius: 9, tilt: 0.3, node: 0.5, spin: 0.06, seed: 1.7 },
+  { radius: 10.9, tilt: -0.2, node: 1.9, spin: -0.045, seed: 8.3 },
+  { radius: 12.8, tilt: 0.14, node: 3.1, spin: 0.03, seed: 15.1 },
 ]
 
 /** Line colours: golden, orange, yellow and bright yellow. */
@@ -135,19 +141,17 @@ function seededRandom(text) {
 
 /** Camera distance that keeps the skills' orbits in view on any screen shape. */
 /**
- * Where the camera starts: far enough back that the outer ring (and the skills riding
- * it) fits the screen's width. Wide screens keep the closer, fuller view; on phones
- * the distance is capped so the supernova doesn't shrink to a dot (the skills still
- * orbit into view, and pinching zooms out).
+ * Where the camera starts: far enough back that the giant machine fits the screen's
+ * width, and always outside it. On phones the distance is capped so the supernova
+ * doesn't shrink to a dot (the skills still orbit into view, and pinching zooms out).
  * @param {HTMLElement} container
  * @param {number} rise  Camera height as a share of its forward distance.
  * @returns {number} The camera's forward distance (its height is `rise` times this).
  */
 function homeDistance(container, rise) {
   const aspect = (container.clientWidth || 1) / (container.clientHeight || 1)
-  const outer = RINGS[RINGS.length - 1].radius + 0.8
-  const fit = outer / (Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * aspect)
-  return THREE.MathUtils.clamp(fit, 12.7, 26) / Math.sqrt(1 + rise * rise)
+  const fit = MEGA_REACH / (Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * aspect)
+  return THREE.MathUtils.clamp(fit, MEGA_REACH * 1.5, 34) / Math.sqrt(1 + rise * rise)
 }
 
 export class GoldenGalaxy extends OrbitNodeScene {
@@ -165,7 +169,7 @@ export class GoldenGalaxy extends OrbitNodeScene {
   constructor(container, labelLayer, { onSelect, reducedMotion = false, onResume, getState } = {}) {
     // Tall screens (phones) look down on the galaxy more steeply, so it fills their height.
     const portrait = container.clientHeight > container.clientWidth
-    const rise = portrait ? 0.72 : 0.34
+    const rise = portrait ? 0.72 : 0.5
     const dist = homeDistance(container, rise)
     const home = new THREE.Vector3(0, dist * rise, dist)
     super(container, labelLayer, {
@@ -178,7 +182,7 @@ export class GoldenGalaxy extends OrbitNodeScene {
       homeCamera: home,
       introCamera: new THREE.Vector3(0.9, 0.7, 3.2),
       introDuration: 3,
-      maxDistance: Math.max(34, dist * 1.6),
+      maxDistance: 58, // far enough out to take in the whole machine
       minPolarAngle: 0.1,
       maxPolarAngle: Math.PI - 0.1,
       reducedMotionSpeed: 0.4,
@@ -200,21 +204,12 @@ export class GoldenGalaxy extends OrbitNodeScene {
     this.labelHover = null
     this.frame = 0
     /** Camera-motion energy (0..1) and the spring that makes the rings and globe wobble back. */
-    this.motion = 0
+    this.motion = 0 // any camera movement: drives the glow
+    this.turning = 0 // turning and panning only: drives everything that changes shape
     this.springX = 0
     this.springV = 0
     this.lastCam = new THREE.Vector3()
     this.lastDist = -1
-    /**
-     * Zoom "lift" of the yellow lines: +1 = tilted up and raised (zooming in),
-     * -1 = tilted down and lowered (zooming out), 0 = at rest.
-     */
-    this.lift = 0
-    this.liftV = 0
-    this.liftDir = 0
-    this.liftHold = 0
-    this.tiltAxis = new THREE.Vector3()
-    this.invGalaxy = new THREE.Quaternion()
 
     this.galaxy = new THREE.Group()
     // Tip the whole galaxy a little, so the disk reads as a tilted plate like in the video.
@@ -222,9 +217,6 @@ export class GoldenGalaxy extends OrbitNodeScene {
     this.scene.add(this.galaxy)
     this.coreGroup = new THREE.Group()
     this.galaxy.add(this.coreGroup)
-    /** Holds the yellow lines, so zooming can tilt and lift them as one. */
-    this.lineRig = new THREE.Group()
-    this.galaxy.add(this.lineRig)
 
     this.buildGlobe()
     this.buildJet()
@@ -232,6 +224,8 @@ export class GoldenGalaxy extends OrbitNodeScene {
     this.buildSwirls(this.mobile ? 120 : 240, 72)
     this.buildRays(this.mobile ? 320 : 650)
     this.buildRings()
+    this.machine = new MegaRings({ mobile: this.mobile, reducedMotion })
+    this.scene.add(this.machine.group)
     this.buildGlow()
     this.buildResumeNode()
     if (getState) {
@@ -240,16 +234,24 @@ export class GoldenGalaxy extends OrbitNodeScene {
       this.filter = state.filter
     }
 
-    this.stars = new Starfield({
-      count: this.mobile ? 900 : 1800,
-      radiusMin: 70,
-      radiusMax: 150, // inside the far plane (200); update() keeps it centred on the camera
-      pixelRatio: this.pixelRatio,
-      opacity: 0.8,
-      reducedMotion,
-    })
-    this.scene.add(this.stars.points)
+    // The same realistic stars as the UI boxes: a distant sky, plus some floating
+    // around the galaxy for depth as you orbit and zoom.
+    this.stars = new StarSphere({ pixelRatio: this.pixelRatio, reducedMotion })
+    this.stars.fit(container.clientWidth, container.clientHeight, this.camera.fov)
+    this.nearStars = new StarCloud({ pixelRatio: this.pixelRatio, count: 500, inner: 12, outer: 57, reducedMotion })
+    this.scene.add(this.stars.points, this.nearStars.points)
     this.scene.add(this.nodeGroup)
+
+    // Without it (very old devices) the scene is simply drawn unbent.
+    if (SpaceLens.supported(this.renderer)) {
+      this.lens = new SpaceLens({
+        renderer: this.renderer,
+        scene: this.scene,
+        machine: this.machine,
+        sky: [this.stars.points, this.nearStars.points],
+        galaxy: [this.galaxy],
+      })
+    }
 
     this.start()
   }
@@ -364,7 +366,7 @@ export class GoldenGalaxy extends OrbitNodeScene {
     })
     this.streams = new THREE.LineSegments(this.streamGeo, this.streamMat)
     this.streams.frustumCulled = false
-    this.lineRig.add(this.streams)
+    this.galaxy.add(this.streams)
   }
 
   /** Comet trails swirling round the globe on tilted circles that breathe in and out. */
@@ -406,7 +408,7 @@ export class GoldenGalaxy extends OrbitNodeScene {
     })
     this.swirls = new THREE.LineSegments(this.swirlGeo, this.swirlMat)
     this.swirls.frustumCulled = false
-    this.lineRig.add(this.swirls)
+    this.galaxy.add(this.swirls)
   }
 
   /** Rays bursting out of the globe in every direction. */
@@ -466,9 +468,9 @@ export class GoldenGalaxy extends OrbitNodeScene {
       // Bright thin core, wide faint glow, and an "echo" copy that only shows while
       // the camera moves (the doubled rings in the video).
       for (const [tube, opacity, soft, color, hot, segs, echo] of [
-        [0.055, 1, 0.02, '#ff7a12', '#fff3c4', 420, false],
-        [0.26, 0.3, 0.12, '#ff5a00', '#ffb347', 220, false],
-        [0.05, 0, 0.04, '#ff8a20', '#ffe6a0', 320, true],
+        [0.11, 1, 0.02, '#ff7a12', '#fff3c4', 420, false],
+        [0.48, 0.34, 0.12, '#ff5a00', '#ffb347', 220, false],
+        [0.09, 0, 0.04, '#ff8a20', '#ffe6a0', 320, true],
       ]) {
         const geo = new THREE.TorusGeometry(ring.radius, tube, 8, segs)
         const mat = new THREE.ShaderMaterial({
@@ -739,40 +741,33 @@ export class GoldenGalaxy extends OrbitNodeScene {
 
   /**
    * How much the camera is moving right now (drag, zoom or pan), eased into
-   * `this.motion`, plus a damped spring that overshoots and wobbles back.
+   * `this.motion`, plus a damped spring that overshoots and wobbles back. The
+   * spring leaves zooming out, so scrolling never moves the disk, rings or globe.
    * @param {number} dt
    */
   measureMotion(dt) {
     const cam = this.camera.position
     const dist = cam.distanceTo(this.controls.target)
     let target = 0
+    let turn = 0
     if (this.lastDist > 0 && dt > 0) {
       const moved = cam.distanceTo(this.lastCam) / Math.max(dist, 1)
       const zoomed = Math.abs(dist - this.lastDist) / Math.max(dist, 1)
       target = Math.min(1, ((moved + zoomed * 1.5) / dt) * 0.9)
+      // Zooming changes the distance to the focus point; turning and panning don't.
+      // (The opening fly-out isn't the visitor zooming, so it still sets things ringing.)
+      const opening = this.time < this.introDuration * this.speed + 0.2
+      if (zoomed < 1e-4 || opening) turn = target
     }
-    // Which way are we zooming? (Distance to the focus point shrinking = zooming in.)
-    // Ignored during the opening fly-out, which isn't the visitor zooming.
-    if (this.lastDist > 0 && dt > 0 && this.time > this.introDuration * this.speed + 0.2) {
-      const rate = (dist - this.lastDist) / Math.max(dist, 1) / dt
-      if (Math.abs(rate) > 0.04) {
-        this.liftDir = rate < 0 ? 1 : -1
-        this.liftHold = 0.3 // keep the lines up (or down) briefly after the last zoom step
-      }
-    }
-    this.liftHold = Math.max(0, this.liftHold - dt)
-    // Critically damped follow: reaches the tilt in about 0.2 s, so one zoom step
-    // moves the lines for about half a second before they ease back.
-    const goal = this.liftHold > 0 ? this.liftDir : 0
-    this.liftV += ((goal - this.lift) * 110 - this.liftV * 2 * Math.sqrt(110)) * dt
-    this.lift += this.liftV * dt
     this.lastCam.copy(cam)
     this.lastDist = dist
     // Builds quickly, fades over about a second.
-    this.motion += (target - this.motion) * Math.min(1, dt * (target > this.motion ? 9 : 1.6))
+    const follow = (value, goal) => value + (goal - value) * Math.min(1, dt * (goal > value ? 9 : 1.6))
+    this.motion = follow(this.motion, target)
+    this.turning = follow(this.turning, turn)
     // Spring towards the energy: ~1.2 wobbles per second, lightly damped. (With "reduce
     // motion" on, update() uses it only for brightness, never to move or bend anything.)
-    this.springV += ((this.motion - this.springX) * 60 - this.springV * 4.5) * dt
+    this.springV += ((this.turning - this.springX) * 60 - this.springV * 4.5) * dt
     this.springX += this.springV * dt
   }
 
@@ -802,14 +797,6 @@ export class GoldenGalaxy extends OrbitNodeScene {
     // The lines slowly turn with the galaxy.
     this.streams.rotation.y += dt * 0.04 * this.speed
     this.swirls.rotation.y += dt * 0.02 * this.speed
-    // Zoom lift: tilt the lines about the camera's left-right axis (so "up" is up on
-    // screen from any viewing angle) and raise or lower them. Off with "reduce motion".
-    const lift = this.reducedMotion ? 0 : this.lift
-    this.tiltAxis.setFromMatrixColumn(this.camera.matrixWorld, 0).setY(0)
-    if (this.tiltAxis.lengthSq() < 1e-6) this.tiltAxis.set(1, 0, 0)
-    this.tiltAxis.normalize().applyQuaternion(this.invGalaxy.copy(this.galaxy.quaternion).invert())
-    this.lineRig.quaternion.setFromAxisAngle(this.tiltAxis, -lift * 0.26)
-    this.lineRig.position.set(0, lift * 0.6, 0)
     this.rayMat.uniforms.uTime.value = t
     this.rayMat.uniforms.uOpacity.value = 0.8 + 0.2 * pulse + m * 0.5
     for (const mat of this.ringMats) {
@@ -820,7 +807,7 @@ export class GoldenGalaxy extends OrbitNodeScene {
     for (const r of this.rings) {
       r.spin.rotation.z += dt * r.speed * this.speed
       for (const echo of r.echoes) {
-        echo.material.uniforms.uOpacity.value = this.reducedMotion ? 0 : Math.min(0.75, m * 0.9)
+        echo.material.uniforms.uOpacity.value = this.reducedMotion ? 0 : Math.min(0.75, this.turning * 0.9)
         echo.scale.setScalar(1 + 0.045 * Math.max(0, wobble))
       }
     }
@@ -846,8 +833,9 @@ export class GoldenGalaxy extends OrbitNodeScene {
     this.spike.material.rotation = 0.5 + Math.sin(t * 0.21) * 0.08
     this.spike2.material.rotation = -0.2 - t * 0.015
 
-    this.stars.update(dt, t)
-    this.stars.points.position.copy(this.camera.position)
+    this.machine.update(t, dt)
+    this.stars.update(dt, t, this.camera)
+    this.nearStars.update(t)
 
     // Skills drift on their orbits; they ease to a stop while you point at one.
     const hovering = this.hovered !== null || this.labelHover !== null
@@ -979,8 +967,23 @@ export class GoldenGalaxy extends OrbitNodeScene {
     n.label.style.pointerEvents = 'none'
   }
 
+  render() {
+    if (this.lens) this.lens.render(this.camera, this.time)
+    else super.render()
+  }
+
+  resize() {
+    super.resize()
+    this.lens?.resize()
+    const { clientWidth: w, clientHeight: h } = this.container
+    if (w && h) this.stars?.fit(w, h, this.camera.fov)
+  }
+
   disposeScene() {
+    this.lens?.dispose()
+    this.machine.dispose()
     this.stars.dispose()
+    this.nearStars.dispose()
     ;[this.coreGeo, this.streamGeo, this.swirlGeo, this.rayGeo, ...this.ringGeos].forEach((g) => g.dispose())
     ;[this.coreMat, this.streamMat, this.swirlMat, this.rayMat, ...this.ringMats].forEach((m) => m.dispose())
     for (const layer of this.globeLayers) {

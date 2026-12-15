@@ -11,6 +11,7 @@ import { useConfirmDelete } from '../hooks/useConfirmDelete'
 import { categoryName, skillCategories } from '../data/skillColors'
 import { GoldenGalaxy } from '../three/GoldenGalaxy'
 import OrbitSceneView from '../components/scene/OrbitSceneView'
+import RealisticStarfield from '../components/RealisticStarfield'
 import ViewToggle from '../components/ui/ViewToggle'
 import Tilt from '../components/ui/Tilt'
 import ResumeActions, { NEW_TAB_PDF_QUERY } from '../components/skills/ResumeActions'
@@ -244,6 +245,7 @@ export default function Skills() {
         </OrbitSceneView>
       ) : (
         <>
+          <RealisticStarfield />
           <div className="mx-auto max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
             {header}
             <Tilt max={2} className="mt-8">

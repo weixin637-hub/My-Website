@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { makeBubbleTexture, makeFlareTexture, makeGlowTexture, makeNebulaTexture } from './textures'
+import { makeBubbleTexture, makeGlowTexture, makeNebulaTexture } from './textures'
+import { StarCloud, StarWall } from './realisticStars'
 import { STAGE_STATUS } from '../types'
 import { createPlanetLabel } from './labels'
 import { JourneyInput } from './JourneyInput'
@@ -71,7 +72,6 @@ export class PlanetJourney {
     this.world = new THREE.Group()
     this.scene.add(this.world)
     this.glowTex = makeGlowTexture('rgba(255,255,255,0.9)', 'rgba(255,255,255,0.25)', 256)
-    this.flareTex = makeFlareTexture()
 
     this.input = new JourneyInput(el, this)
     this.resizeObserver = new ResizeObserver(() => this.resize())
@@ -115,54 +115,20 @@ export class PlanetJourney {
   clearWorld() {
     this.disposables.forEach((d) => d.dispose())
     this.disposables = []
+    this.stars = null
     this.world.clear()
     this.planets.forEach((p) => p.label.remove())
     this.planets = []
   }
 
-  /** Distant starfield, bright flared stars and soft nebula clouds. */
+  /** Distant realistic stars (as in the UI boxes) and soft nebula clouds. */
   buildSpace(n) {
     const span = (n - 1) * SPACING
-    const count = this.mobile ? 2500 : 5000
-    const pos = new Float32Array(count * 3)
-    const col = new Float32Array(count * 3)
-    const c = new THREE.Color()
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = -70 + Math.random() * (span + 140)
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 110
-      pos[i * 3 + 2] = -25 - Math.random() * 110
-      c.setHSL(0.55 + Math.random() * 0.3, 0.6, 0.72 + Math.random() * 0.28)
-      col.set([c.r, c.g, c.b], i * 3)
-    }
-    const geo = this.track(new THREE.BufferGeometry())
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    const mat = this.track(
-      new THREE.PointsMaterial({
-        size: 0.35,
-        vertexColors: true,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        map: this.glowTex,
-      }),
+    this.stars = this.track(
+      new StarWall({ pixelRatio: this.renderer.getPixelRatio(), length: span, reducedMotion: this.reducedMotion }),
     )
-    this.world.add(new THREE.Points(geo, mat))
-
-    const flareMat = this.track(
-      new THREE.SpriteMaterial({ map: this.flareTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
-    )
-    this.flares = []
-    const flareCount = Math.round((span + 80) / 3)
-    for (let i = 0; i < flareCount; i++) {
-      const s = new THREE.Sprite(flareMat)
-      s.position.set(-40 + Math.random() * (span + 80), (Math.random() - 0.5) * 40, -14 - Math.random() * 40)
-      const size = 0.6 + Math.random() * 1.6
-      s.scale.setScalar(size)
-      s.userData = { size, phase: Math.random() * Math.PI * 2, speed: 0.6 + Math.random() * 1.4 }
-      this.world.add(s)
-      this.flares.push(s)
-    }
+    this.world.add(this.stars.points)
+    this.fitStars()
 
     const palettes = [
       ['#2b59ff', '#7a3cff', '#1fb6ff'],
@@ -246,31 +212,19 @@ export class PlanetJourney {
     bubble.rotation.set(0.4, i, 0.15)
     group.add(bubble)
 
-    // Stars floating inside the bubble (random points in a spherical shell).
-    const starCount = this.mobile ? 350 : 700
-    const sPos = new Float32Array(starCount * 3)
-    const v = new THREE.Vector3()
-    for (let k = 0; k < starCount; k++) {
-      v.randomDirection().multiplyScalar(BUBBLE_RADIUS * (0.3 + Math.random() * 0.65))
-      sPos.set([v.x, v.y, v.z], k * 3)
-    }
-    const sGeo = this.track(new THREE.BufferGeometry())
-    sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3))
-    const innerStars = new THREE.Points(
-      sGeo,
-      this.track(
-        new THREE.PointsMaterial({
-          size: 0.16,
-          map: this.glowTex,
-          color: '#e6f4ff',
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      ),
+    // A few of the same realistic stars floating inside the bubble.
+    const innerStars = this.track(
+      new StarCloud({
+        pixelRatio: this.renderer.getPixelRatio(),
+        count: 50,
+        inner: BUBBLE_RADIUS * 0.3,
+        outer: BUBBLE_RADIUS * 0.95,
+        reducedMotion: this.reducedMotion,
+      }),
     )
-    bubble.add(innerStars)
+    bubble.add(innerStars.points)
 
+    const v = new THREE.Vector3()
     // ---- The globe itself (tumbles on its own) ----
     const spin = new THREE.Group()
     spin.rotation.set(0.3 + i * 0.7, i * 1.1, 0.2)
@@ -399,7 +353,7 @@ export class PlanetJourney {
     })
     this.labelLayer.appendChild(label)
 
-    this.planets.push({ group, spin, mesh, bubble, glow, ring, label, radius, isFuture, uniforms: shared })
+    this.planets.push({ group, spin, mesh, bubble, innerStars, glow, ring, label, radius, isFuture, uniforms: shared })
   }
 
   clampP(v) {
@@ -457,6 +411,13 @@ export class PlanetJourney {
     }
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
+    this.fitStars()
+  }
+
+  /** Keep the same number of stars per pixel on every screen size. */
+  fitStars() {
+    const h = this.container.clientHeight
+    if (h) this.stars?.fit(h, this.camera.fov, this.closeDist())
   }
 
   tick() {
@@ -489,16 +450,14 @@ export class PlanetJourney {
       this.camera.position.set(look.x + sway, look.y + dist * 0.12, look.z + dist)
       this.camera.lookAt(look)
 
-      for (const f of this.flares) {
-        const { size, phase, speed } = f.userData
-        f.scale.setScalar(size * (0.75 + 0.25 * Math.sin(t * speed + phase)))
-      }
+      this.stars.update(t)
 
       const w = this.container.clientWidth
       const h = this.container.clientHeight
       const zoomedOut = (dist - this.closeDist()) / (FAR_DIST - this.closeDist())
       this.planets.forEach((pl, i) => {
         pl.uniforms.uTime.value = t
+        pl.innerStars.update(t)
         // Multi-axis tumble, like the reference animation (gentler with reduced motion).
         const k = this.reducedMotion ? 0.5 : 1
         pl.spin.rotation.x += dt * (0.09 + i * 0.01) * k
@@ -544,7 +503,6 @@ export class PlanetJourney {
     this.input.dispose()
     this.clearWorld()
     this.glowTex.dispose()
-    this.flareTex.dispose()
     this.renderer.dispose()
     el.remove()
   }

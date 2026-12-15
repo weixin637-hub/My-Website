@@ -16,6 +16,7 @@ import ProjectDetails from '../components/projects/ProjectDetails'
 import Modal from '../components/Modal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useConfirmDelete } from '../hooks/useConfirmDelete'
+import RealisticStarfield from '../components/RealisticStarfield'
 import ProjectForm from '../components/forms/ProjectForm'
 import Footer from '../components/Footer'
 import { IconList, IconPlanet, IconPlus } from '../components/Icons'
@@ -139,6 +140,7 @@ export default function Projects() {
         </OrbitSceneView>
       ) : (
         <>
+          <RealisticStarfield />
           <div className="mx-auto max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
             {header}
             <div className="mt-10">
