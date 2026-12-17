@@ -25,6 +25,7 @@
 export const profileFromRow = (r) => ({
   name: r.name,
   tagline: r.tagline,
+  headline: r.headline,
   avatar: r.avatar_url,
   avatarAlt: r.avatar_alt,
   about: r.about_html,
@@ -98,6 +99,7 @@ function pick(src, map) {
 const PROFILE_FIELDS = {
   name: 'name',
   tagline: 'tagline',
+  headline: 'headline',
   avatar: 'avatar_url',
   avatarAlt: 'avatar_alt',
   about: 'about_html',

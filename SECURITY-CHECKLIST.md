@@ -40,7 +40,7 @@ These need the owner's accounts, so they can't be done in the code:
 | # | Safeguard | Status | Where / why |
 |---|---|---|---|
 | 13 | Parameterised queries | Implemented | All data access goes through supabase-js; no SQL is built from text. |
-| 14 | Server-side input validation | Implemented | CHECK rules in `supabase/01_schema.sql` and `05_skills_resume.sql`; file type and size limits on both buckets. |
+| 14 | Server-side input validation | Implemented | CHECK rules in `supabase/01_schema.sql`, `05_skills_resume.sql` and `06_headline.sql`; file type and size limits on both buckets. |
 | 15 | Output encoding and sanitisation | Implemented | React escapes text; rich text goes through the allow-list in `src/utils/sanitize.js`. |
 
 ## Browser and web platform

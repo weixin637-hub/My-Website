@@ -46,6 +46,7 @@ Other commands:
 8. Back in the **SQL Editor**, run:
    1. `supabase/04_require_two_step_login.sql`: the database then refuses changes made without the two-step code. Run it again whenever you re-run `02_security.sql`.
    2. `supabase/05_skills_resume.sql`: the skills list and the resume PDF storage.
+   3. `supabase/06_headline.sql`: the headline on the cover page.
 9. Switch on edit mode to add your content.
 
 ## Deploy (Vercel)
@@ -60,7 +61,7 @@ Other commands:
 |---|---|
 | `src/pages` | One file per page |
 | `src/components` | Page pieces, grouped by page (`home/`, `roadmap/`, `certifications/`, `projects/`), plus shared `ui/`, `layout/`, `scene/` and `forms/` |
-| `src/three` | The 3D scenes (roadmap planets, certificate galaxy, project vortex, home background) |
+| `src/three` | The 3D scenes (roadmap planets, certificate galaxy, project vortex, skills supernova, and the world tree on the cover page) |
 | `src/services` | Talking to Supabase: loading and saving content, images, error messages, the offline copy |
 | `src/store` | Site-wide React state (content, sign-in, toasts) |
 | `src/hooks` | Reusable React hooks |

@@ -1,8 +1,8 @@
 // @ts-check
 /*
- * Shared engine for the animated 2D thumbnails on the Home page's explore
- * cards. The canvas is sized for the screen's pixel density so everything
- * stays sharp, it only animates while the card is on screen and the tab is
+ * Shared engine for the animated 2D pictures further down the Home page. The
+ * canvas is sized for the screen's pixel density so everything stays sharp,
+ * it only animates while the card is on screen and the tab is
  * visible, and it speeds up while the card is hovered. Subclasses implement
  * `paint(ctx, w, h, t)`.
  */

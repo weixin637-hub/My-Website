@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { IconArrowRight } from '../Icons'
-import Tilt from '../ui/Tilt'
 import { prefersReducedMotion } from '../../utils/webgl'
-import { rise } from './motion'
 import { canvasSize, drawPlanet } from './planetArt'
 import { SpiralGalaxy } from './spiralGalaxy'
 import { VortexArt } from './vortexArt'
@@ -45,7 +40,7 @@ function Planet({ kind, size, index }) {
 /** Total width of the row at scale 1, glow and Saturn's rings included. */
 const ROW_WIDTH = ROADMAP_PLANETS.reduce((sum, p) => sum + canvasSize(p.kind, p.size).width, 0)
 
-/** Row of planets, growing left to right, for the roadmap card. They grow with the card, up to 1.5x. */
+/** Row of planets, growing left to right, for the roadmap link. They grow with the space they have, up to 1.5x. */
 export function RoadmapArt() {
   const rowRef = useRef(/** @type {HTMLDivElement | null} */ (null))
   const [scale, setScale] = useState(1)
@@ -64,7 +59,7 @@ export function RoadmapArt() {
     return () => observer.disconnect()
   }, [])
   return (
-    <div ref={rowRef} className="relative flex h-40 items-center justify-between px-3 sm:h-44 sm:px-5" aria-hidden="true">
+    <div ref={rowRef} className="relative flex h-24 items-center justify-between px-3 sm:h-44 sm:px-5" aria-hidden="true">
       <div className="absolute inset-x-8 top-1/2 h-px bg-gradient-to-r from-accent-soft/50 via-accent-soft/30 to-transparent" />
       {ROADMAP_PLANETS.map((p, i) => (
         <Planet key={p.kind} kind={p.kind} size={Math.round(p.size * scale)} index={i} />
@@ -122,7 +117,7 @@ function CanvasArt({ create }) {
   }, [create])
 
   return (
-    <div className="relative h-40 sm:h-44" aria-hidden="true">
+    <div className="scene-art relative h-32 sm:h-44" aria-hidden="true">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
     </div>
   )
@@ -140,31 +135,3 @@ export const VortexCardArt = () => <CanvasArt create={createVortex} />
 
 /** Blazing golden globe with flowing lines and rings of fire, for the skills card. */
 export const SupernovaCardArt = () => <CanvasArt create={createSupernova} />
-
-/** Large clickable destination card on the Home page (PRD H-4, H-5, H-6). */
-export default function ExploreCard({ to, eyebrow, title, description, stat, cta, art, index }) {
-  return (
-    <motion.li variants={rise} custom={index} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-60px' }}>
-      <Tilt className="h-full">
-        <Link
-          to={to}
-          className="glass-clear group flex h-full flex-col rounded-[2rem] p-6 transition-transform duration-300 hover:-translate-y-1.5 focus-visible:-translate-y-1.5 sm:p-8"
-        >
-          <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full bg-accent/10 blur-3xl transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-          {art}
-          {/* Wraps on very narrow screens, so the pill drops below the label instead of widening the card. */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <p className="eyebrow">{eyebrow}</p>
-            <span className="pill mr-3 sm:mr-5">{stat}</span>
-          </div>
-          <h3 className="mt-3 break-words font-display text-2xl font-semibold text-ink sm:text-3xl">{title}</h3>
-          <p className="mt-3 flex-1 break-words text-mist">{description}</p>
-          <span className="mt-6 inline-flex items-center gap-2 font-semibold text-accent-soft">
-            {cta}
-            <IconArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
-          </span>
-        </Link>
-      </Tilt>
-    </motion.li>
-  )
-}

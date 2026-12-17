@@ -17,6 +17,8 @@ export default defineConfig({
   preview: { headers: securityHeaders },
   build: {
     chunkSizeWarningLimit: 700,
+    // Fonts always stay separate files: the Content-Security-Policy blocks inlined (data:) ones.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rollupOptions: {
       output: {
         // Keep three.js out of the Home page bundle: it only loads on the 3D pages.

@@ -35,6 +35,8 @@ export const SITE_STATUSES = /** @type {const} */ (['loading', 'ready', 'cached'
  * @typedef {object} Profile
  * @property {string} name
  * @property {string} tagline
+ * @property {string} [headline]      Sentence under the name on the cover page; '' hides it. Missing until
+ *                                    supabase/06_headline.sql has run.
  * @property {string | null} avatar   Image URL, data: URL while uploading, or null.
  * @property {string} avatarAlt
  * @property {string} about           Sanitised HTML.
@@ -110,6 +112,7 @@ export const SITE_STATUSES = /** @type {const} */ (['loading', 'ready', 'cached'
  * @property {string} linkedin_url
  * @property {string} github_url
  * @property {string} email
+ * @property {string} [headline]       Missing until supabase/06_headline.sql has run.
  * @property {string | null} [resume_url]  Missing until supabase/05_skills_resume.sql has run.
  * @property {string} updated_at
  */
