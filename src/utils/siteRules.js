@@ -76,3 +76,12 @@ export function sortByDate(items, order) {
 export function nextPosition(items) {
   return items.reduce((max, item) => Math.max(max, item.position ?? 0), -1) + 1
 }
+
+/**
+ * Whether a project is a real, named one. A name with no letters or numbers (like
+ * "????") is a "coming soon" placeholder, so it doesn't count as done.
+ * @param {{ name: string }} project
+ */
+export function isFinishedProject(project) {
+  return /[\p{L}\p{N}]/u.test(project.name)
+}

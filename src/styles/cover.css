@@ -1,0 +1,270 @@
+/* The cover page (src/pages/Home.jsx): the world tree, and the plain night-sky look
+   around it. Kept apart from the glass boxes of the other pages. */
+
+/* Wide enough for the map to fill the cover around the text. Keep in step with
+   `wide` in src/three/WorldTree.js. */
+@custom-variant map (@media (min-width: 1180px));
+
+.cover-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -15;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 78% 30%, rgb(38 56 104 / 0.34), transparent 70%),
+    radial-gradient(50rem 36rem at 8% 100%, rgb(24 42 78 / 0.28), transparent 70%),
+    #06080f;
+}
+
+.cover-hero { overflow: hidden; }
+.cover {
+  /* Headings on the cover use their own face; inner pages keep theirs. */
+  --font-display: var(--font-cover);
+}
+
+.cover-hero {
+  position: relative;
+}
+/* A calm patch of night behind the words, so no star sits behind a letter. */
+.cover-words {
+  position: relative;
+  z-index: 10;
+}
+.cover-words::before {
+  content: "";
+  position: absolute;
+  inset: -3rem -5rem -3rem -8rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(6 8 15 / 0.92) 55%, rgb(6 8 15 / 0));
+}
+
+/* The cover's buttons: flat gold, squared off. */
+.cover-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px solid #f2bd5c;
+  border-radius: 6px;
+  font-weight: 600;
+  color: #f7d48f;
+  background: rgb(6 8 15 / 0.6);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+@media (min-width: 640px) {
+  .cover-btn { padding: 0 1.25rem; }
+}
+.cover-btn:hover {
+  background: rgb(242 189 92 / 0.16);
+}
+.cover-btn:active {
+  background: rgb(242 189 92 / 0.28);
+}
+.cover-btn--solid {
+  color: #1c1204;
+  background: #f2bd5c;
+}
+.cover-btn--solid:hover {
+  background: #ffd584;
+}
+.cover-btn--solid:active {
+  background: #dfa844;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  color: var(--color-mist);
+  text-decoration: underline;
+  text-decoration-color: rgb(242 189 92 / 0.45);
+  text-underline-offset: 5px;
+}
+.text-link:hover {
+  color: var(--color-ink);
+  text-decoration-color: #f2bd5c;
+}
+
+/* ---------- the map ---------- */
+.tree-map {
+  position: relative;
+  height: 430px;
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .tree-map { height: 640px; }
+}
+@media (min-width: 1180px) {
+  .tree-map {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+}
+
+/* Moved into place by the drawing (src/three/WorldTree.js). */
+.map-label,
+.planet-name,
+.here-pin,
+.map-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  text-shadow: 0 0 6px #06080f, 0 0 12px #06080f;
+}
+.map-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 6px 4px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  color: var(--color-mist);
+}
+.map-label strong {
+  font-family: var(--font-cover);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #f7cf86;
+}
+.map-label:hover,
+.map-label:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: #f2bd5c;
+  text-underline-offset: 6px;
+}
+@media (min-width: 1180px) {
+  .map-label { font-size: 1.0625rem; }
+  .map-label strong { font-size: 1.875rem; }
+}
+
+.planet-name {
+  opacity: 0;
+  pointer-events: none;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--color-mist);
+}
+.planet-name span,
+.map-tip span {
+  display: block;
+  color: var(--color-haze);
+}
+.planet-name--here {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.here-pin {
+  opacity: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.here-pin::after {
+  content: "";
+  width: 1px;
+  height: 14px;
+  background: #f2bd5c;
+}
+.here-pin img {
+  width: 46px;
+  height: 46px;
+  border: 2px solid #f2bd5c;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.here-pin-text {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #f7cf86;
+}
+@media (min-width: 1180px) {
+  .here-pin::after { height: 22px; }
+  .here-pin img { width: 76px; height: 76px; }
+  .here-pin-text { top: 26px; font-size: 1rem; }
+}
+
+.map-tip {
+  translate: -50% -100%;
+  max-width: 260px;
+  padding: 8px 12px;
+  border: 1px solid rgb(242 189 92 / 0.4);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: normal;
+  width: max-content;
+  text-align: center;
+  color: var(--color-ink);
+  background: #0b0f1b;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.cover-name {
+  font-size: clamp(3rem, 14.5vw, 5.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+@media (min-width: 1180px) {
+  .cover-name { font-size: clamp(5.5rem, min(8.6vw, 15vh), 8.5rem); }
+}
+
+/* The live pictures further down melt into the page instead of ending at an edge. */
+.scene-art {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+}
+
+/* The words clear away for the flight into the wormhole. */
+.map-words,
+.cover-words {
+  transition: opacity 0.3s ease;
+}
+.tree-map--leaving .map-words {
+  opacity: 0;
+}
+.tree-map--leaving .here-pin {
+  visibility: hidden;
+}
+/* !important: the entrance animation leaves its own opacity on the element. */
+.cover-hero:has(.tree-map--leaving) .cover-words {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* Behind the tree the photo fades; its words would only clutter the wormhole. */
+.here-pin--behind .here-pin-text {
+  visibility: hidden;
+}
+
+/* No 3D drawing available: the counted labels become a plain row of links. */
+.tree-map--plain {
+  position: relative;
+  height: auto;
+  inset: auto;
+  max-width: 1200px;
+  margin: 2rem auto 0;
+  padding: 0 1.25rem;
+}
+.tree-map--plain ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+}
+.tree-map--plain .map-label {
+  position: static;
+}

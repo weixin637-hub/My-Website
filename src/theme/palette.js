@@ -21,7 +21,7 @@ const BLACK = '#000000'
 /** Gradient colours for each page. Pages not listed (sign-in, 404) keep the default violet look. */
 /** @type {Record<string, Palette>} */
 export const PAGE_PALETTES = {
-  '/': ['#2c4bd6', '#a8267f', '#1f9e6e'], // cover page: dark blue → red-purple, a hint of green (over black)
+  '/': ['#f2bd5c', '#f7cf86', '#2f4a86'], // cover page: the supernova's gold, with a little night blue
   '/certifications': ['#a855f7', '#e0307a', '#ff4458'], // purple → magenta → red
   '/skills': ['#ff5a1f', '#e8341c', '#ffc93c'], // orange-red, red, a hint of yellow
   '/projects': ['#ffb21e', '#ff8a14', '#ffe066'], // yellow-orange

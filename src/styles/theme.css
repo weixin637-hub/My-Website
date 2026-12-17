@@ -1,6 +1,7 @@
 /* Design tokens: colours, fonts and other Tailwind theme values. */
 @theme {
   --font-display: "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-cover: "Unbounded Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --color-space-950: #05030c;

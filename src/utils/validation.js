@@ -10,6 +10,7 @@
 export const LIMITS = /** @type {const} */ ({
   profileName: 60,
   tagline: 100,
+  headline: 80,
   imageAlt: 150,
   stageLabel: 40,
   stageSchool: 80,

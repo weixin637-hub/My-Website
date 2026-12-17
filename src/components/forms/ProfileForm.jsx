@@ -13,6 +13,7 @@ export default function ProfileForm({ open, onClose }) {
   )
 
   if (!form) return null
+  const canSaveHeadline = form.headline !== undefined
   const setLink = (k, v) => setForm((f) => ({ ...f, links: { ...f.links, [k]: v } }))
 
   const submit = async (e) => {
@@ -31,6 +32,8 @@ export default function ProfileForm({ open, onClose }) {
       await updateProfile({
         name: form.name.trim(),
         tagline: form.tagline.trim(),
+        // Left out until the database has a place for it, so the rest still saves.
+        ...(canSaveHeadline && { headline: form.headline.trim() }),
         avatar: form.avatar,
         avatarAlt: form.avatarAlt,
         links: {
@@ -95,6 +98,25 @@ export default function ProfileForm({ open, onClose }) {
           round
         />
         {text('name', 'Name', { maxLength: LIMITS.profileName })}
+        <div>
+          <label htmlFor="pf-headline" className="field-label">
+            Headline
+          </label>
+          <input
+            id="pf-headline"
+            className="field disabled:opacity-60"
+            value={form.headline ?? ''}
+            onChange={(e) => setField('headline', e.target.value)}
+            maxLength={LIMITS.headline}
+            disabled={!canSaveHeadline}
+            aria-describedby="pf-headline-help"
+          />
+          <p id="pf-headline-help" className="mt-2 text-sm text-haze">
+            {canSaveHeadline
+              ? `The sentence under your name on the cover page. Leave it empty to hide it. ${form.headline.length}/${LIMITS.headline}`
+              : 'To switch this on, run supabase/06_headline.sql in the Supabase SQL Editor, then reload this page.'}
+          </p>
+        </div>
         {text('tagline', 'Tagline', { maxLength: LIMITS.tagline })}
         <fieldset className="grid gap-4 sm:grid-cols-3">
           <legend className="field-label mb-3">Quick links (leave empty to hide)</legend>
