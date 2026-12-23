@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useSiteData } from '../store/SiteDataContext'
@@ -31,6 +31,7 @@ export default function Home() {
   const { data } = useSiteData()
   const { editing } = useAuth()
   const [editingProfile, setEditingProfile] = useState(false)
+  const bentSpaceRef = useRef(null) // where the wormhole draws the stars itself
   const { profile, stages, certs, projects, skills } = data
   useGlidingScroll()
   usePageMeta(null, `${profile.name}: ${profile.tagline}. Explore my life roadmap, certifications, projects and skills.`)
@@ -51,7 +52,7 @@ export default function Home() {
   return (
     <div className="cover">
       <div className="cover-sky" aria-hidden="true" />
-      <RealisticStarfield />
+      <RealisticStarfield clearing={bentSpaceRef} />
 
       <section className="cover-hero map:h-[calc(100dvh-var(--nav-h))] map:max-h-[1000px] map:min-h-[660px]" aria-labelledby="hero-heading">
         <div className="pointer-events-none mx-auto max-w-[1200px] px-4 pt-7 sm:px-6 sm:pt-12 map:pt-[min(4.5rem,7vh)]">
@@ -92,7 +93,7 @@ export default function Home() {
             )}
           </motion.div>
         </div>
-        <WorldTreeMap data={data} />
+        <WorldTreeMap data={data} bentSpaceRef={bentSpaceRef} />
       </section>
 
       <div className="relative mx-auto max-w-[1200px] px-4 sm:px-6">

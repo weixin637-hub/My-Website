@@ -267,4 +267,5 @@
 }
 .tree-map--plain .map-label {
   position: static;
+  transform: none !important; /* drop the place the drawing gave it */
 }
