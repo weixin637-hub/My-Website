@@ -25,4 +25,10 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      # The code scanner comes in parts that only work when they are the same version,
+      # so they must be updated in one pull request.
+      codeql:
+        patterns:
+          - "github/codeql-action/*"
     open-pull-requests-limit: 3
