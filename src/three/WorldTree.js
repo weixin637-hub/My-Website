@@ -1,24 +1,27 @@
 import * as THREE from 'three'
 import { makeGlowTexture } from './textures'
-import { growTree, WORMHOLE } from './worldTree/treeShape'
+import { CROWN, growTree, WORMHOLE } from './worldTree/treeShape'
 import { goalTexture, planetTexture, starTexture } from './worldTree/pictures'
 import {
   diskFragment,
   diskVertex,
+  holeFragment,
+  holeVertex,
+  LENS_REACH,
+  lensFragment,
   sparkFragment,
   sparkVertex,
   treeFragment,
   treeVertex,
-  wallFragment,
-  wallVertex,
 } from './worldTree/shaders'
+import { pulseAtTips, wind } from './worldTree/wind'
 
 /*
  * The cover page's scene: a giant world tree (Yggdrasil) carrying Wei Xin's life.
  *   stars on the crown    certificates
  *   lights on the roots   skills
  *   planets round it      life stages (goals are dotted outlines)
- *   the stray branch      holds a wormhole, stuck upright to a wall: projects
+ *   the wormhole behind   projects; it's wider than the crown, so it shows all round
  *
  * Choosing projects flies into the wormhole (see dive()); everything else just opens.
  *
@@ -48,8 +51,6 @@ const ORBIT_Y = 0.16
 const ORBIT_TURN = 80 // seconds for one trip round the tree
 const FOV = 28
 const TILT = 0.2 // how far the camera looks down, in radians
-/** The wormhole's wall is turned a touch toward the tree. */
-const WALL_TURN = -0.3
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 const smooth = (v) => v * v * (3 - 2 * v)
@@ -71,11 +72,16 @@ export class WorldTree {
     this.focus = null
     /** The flight into the wormhole, once it has begun. @type {{ t: number, arrive: () => void } | null} */
     this.flight = null
+    /** The tree and all it carries, 1 to 0: it clears as you fly past it. */
+    this.fade = 1
     /** Stops the planets, so one that's pointed at is easy to click. */
     this.holdOrbit = false
     this.orbitAngle = 0
     /** Pointer position across the tree, -1..1, for a slight turn. */
     this.look = 0
+    this.lastLook = 0
+    /** Strength of the wind stirred up by the pointer, about 0..1; it dies down by itself. */
+    this.gust = 0
     /** HTML that follows the drawing: filled in by WorldTreeMap.jsx. */
     this.overlay = { names: [], pin: null, labels: {} }
     /** Everything that can be pointed at, in pixels. */
@@ -95,11 +101,12 @@ export class WorldTree {
     this.world = new THREE.Group()
     this.scene.add(this.world)
     this.tmp = new THREE.Vector3()
+    this.tmp2 = new THREE.Vector3()
 
     this.glowTexture = makeGlowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.32)', 128)
     this.starTexture = starTexture()
     this.palette = Object.fromEntries(Object.entries(COLORS).map(([name, color]) => [name, { value: new THREE.Color(color) }]))
-    this.shared = { uTime: { value: 0 }, uGrow: { value: this.grow } }
+    this.shared = { uTime: { value: 0 }, uGrow: { value: this.grow }, uFade: { value: 1 }, uGust: { value: 0 } }
     /** Share of the way a glow moves toward its goal this frame. */
     this.ease = 1
 
@@ -145,7 +152,12 @@ export class WorldTree {
     this.roots = shape.rootTips.map((p, i) => this.addLight(this.glowTexture, '#ffb45a', p, 0.15, i))
     this.rootCores = shape.rootTips.map((p, i) => this.addLight(this.glowTexture, '#fffbe8', p, 0.06, i))
     // Finished projects: bright lights riding the wormhole's rim.
-    this.projectLights = content.projects.map((_, i) => this.addLight(this.starTexture, '#ffe9b8', [0, 0, 0], 0.17, i))
+    this.projectLights = content.projects.map((_, i) => {
+      const light = this.addLight(this.starTexture, '#ffe9b8', [0, 0, 0], 0.32, i)
+      light.material.depthTest = true // it passes behind the tree
+      this.hole.add(light)
+      return light
+    })
     this.buildPlanets(content.stages)
     this.resize()
   }
@@ -161,7 +173,6 @@ export class WorldTree {
     geo.setAttribute('aEnd', new THREE.InstancedBufferAttribute(shape.ends, 3))
     geo.setAttribute('aRadii', new THREE.InstancedBufferAttribute(shape.radii, 2))
     geo.setAttribute('aBirth', new THREE.InstancedBufferAttribute(shape.births, 2))
-    geo.setAttribute('aFlow', new THREE.InstancedBufferAttribute(shape.flows, 1))
     geo.instanceCount = shape.count
     const material = new THREE.ShaderMaterial({
       vertexShader: treeVertex,
@@ -189,7 +200,7 @@ export class WorldTree {
     )
     sprite.position.set(x, y, z)
     sprite.scale.setScalar(0)
-    sprite.userData = { size, phase: i * 2.4 }
+    sprite.userData = { size, phase: i * 2.4, rest: sprite.position.clone() }
     sprite.renderOrder = 3
     this.world.add(sprite)
     return sprite
@@ -231,38 +242,50 @@ export class WorldTree {
     const { x, y, z, r } = WORMHOLE
     this.hole = new THREE.Group()
     this.hole.position.set(x, y, z)
-    this.hole.rotation.y = WALL_TURN
-    this.world.add(this.hole)
+    // Not part of `world`: it's far away, so it turns on the spot with the tree but stays
+    // where it is, and the stars bent round it stay still.
+    this.scene.add(this.hole)
     const holeRadius = r * 0.17
-    this.holeUniforms = { uTime: this.shared.uTime, uOpen: { value: 0 } }
+    this.holeUniforms = { uTime: this.shared.uTime, uOpen: { value: 0 }, uGlow: { value: 1 } }
 
-    const half = r * 1.75
-    this.wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(half * 2, half * 2),
+    // Behind everything: the stars, seen through gently bent space. (The page's own
+    // stars make way for these; see lensCircle.)
+    this.lensUniforms = { ...this.holeUniforms, uExtent: { value: LENS_REACH[1] }, uPixels: { value: 300 } }
+    this.lens = new THREE.Mesh(
+      new THREE.PlaneGeometry(r * 2 * LENS_REACH[1], r * 2 * LENS_REACH[1]),
       new THREE.ShaderMaterial({
-        vertexShader: wallVertex,
-        fragmentShader: wallFragment,
-        uniforms: { ...this.holeUniforms, uHole: { value: holeRadius / half }, uDisk: { value: r / half } },
+        vertexShader: holeVertex,
+        fragmentShader: lensFragment,
+        uniforms: this.lensUniforms,
         transparent: true,
         depthWrite: false,
       }),
     )
-    this.wall.position.z = -0.03
-    this.wall.renderOrder = -1
-    this.hole.add(this.wall)
+    this.lens.position.set(x, y, z - 0.05)
+    this.lens.renderOrder = -5
+    this.scene.add(this.lens)
 
-    // The disc: every eighth speck on one of four thin bright arms, the rest loose dust.
-    const count = this.small ? 9000 : 24000
-    const arms = 4
-    const onArm = (i) => i % 8 === 0
-    const column = (value) => new THREE.BufferAttribute(Float32Array.from({ length: count }, (_, i) => value(i)), 1)
+    this.core = new THREE.Mesh(
+      new THREE.PlaneGeometry(r * 2, r * 2),
+      new THREE.ShaderMaterial({
+        vertexShader: holeVertex,
+        fragmentShader: holeFragment,
+        uniforms: { ...this.holeUniforms, uHole: { value: holeRadius / r } },
+        transparent: true,
+        depthWrite: false,
+      }),
+    )
+    this.core.position.z = -0.03
+    this.core.renderOrder = -4
+    this.hole.add(this.core)
+
+    // The disc: loose glowing specks, drifting slowly round and in.
+    const count = this.small ? 14000 : 34000
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
-    geo.setAttribute('aPhase', column(Math.random))
-    geo.setAttribute('aRand', column(Math.random))
-    geo.setAttribute('aOnArm', column((i) => (onArm(i) ? 1 : 0)))
-    geo.setAttribute('aArm', column((i) => (onArm(i) ? ((i / 8) % arms) / arms : Math.random()) * Math.PI * 2))
-    geo.setAttribute('aSpread', column((i) => (onArm(i) ? (Math.random() + Math.random() - 1) * 0.085 : 0)))
+    for (const [name, most] of /** @type {[string, number][]} */ ([['aPhase', 1], ['aRand', 1], ['aAngle', Math.PI * 2]])) {
+      geo.setAttribute(name, new THREE.BufferAttribute(Float32Array.from({ length: count }, () => Math.random() * most), 1))
+    }
     this.diskSize = { value: 10 }
     this.disk = new THREE.Points(
       geo,
@@ -276,12 +299,13 @@ export class WorldTree {
       }),
     )
     this.disk.frustumCulled = false
+    this.disk.renderOrder = -3
     this.hole.add(this.disk)
   }
 
-  /** Sparks drifting down out of the crown. */
+  /** Leaves drifting down out of the crown, and fireflies. */
   buildSparks() {
-    const count = this.small ? 60 : 140
+    const count = this.small ? 110 : 260
     const pos = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2
@@ -332,8 +356,8 @@ export class WorldTree {
     this.home.set(0, this.target.y + Math.sin(TILT) * this.distance, Math.cos(TILT) * this.distance)
     this.camera.aspect = w / h
     const perUnit = this.scale * this.distance * this.renderer.getPixelRatio()
-    this.diskSize.value = perUnit * 0.0105
-    this.sparkSize.value = perUnit * 0.026
+    this.diskSize.value = perUnit * 0.021
+    this.sparkSize.value = perUnit * 0.03
     this.renderer.setSize(w, h)
     this.placeCamera()
     this.labelsPlaced = false
@@ -347,8 +371,8 @@ export class WorldTree {
     camera.position.copy(this.home)
     if (part > 0) {
       const mouth = this.hole.getWorldPosition(new THREE.Vector3())
-      const turn = WALL_TURN + this.world.rotation.y
-      const inFront = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn)).multiplyScalar(0.09).add(mouth)
+      const turn = this.world.rotation.y
+      const inFront = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn)).multiplyScalar(0.3).add(mouth)
       camera.position.lerp(inFront, part)
       lookAt.lerp(mouth, smooth(clamp01(part * 1.6)))
     }
@@ -398,25 +422,37 @@ export class WorldTree {
       // Holds the last picture until the next page takes over.
       this.flight.t = Math.min(1, this.flight.t + dt / DIVE)
       const { t } = this.flight
+      this.fade = 1 - smooth(clamp01(t / 0.6))
       this.placeCamera(t * t * (1.6 - 0.6 * t))
       if (t === 1) this.flight.arrive()
     }
+    if (!this.reducedMotion) {
+      // Sweeping the pointer across stirs the leaves, and so does the odd gust of its own.
+      const swept = Math.min(1, Math.abs(this.look - this.lastLook) * 3)
+      const breeze = 0.45 * Math.max(0, Math.sin(this.time * 0.31) * Math.sin(this.time * 0.13 + 1)) ** 2
+      const goal = Math.max(swept, breeze)
+      this.gust += (goal - this.gust) * (1 - Math.exp(-dt * (goal > this.gust ? 5 : 0.9)))
+      this.lastLook += (this.look - this.lastLook) * (1 - Math.exp(-dt * 4))
+      this.shared.uGust.value = this.gust
+    }
     if (!this.holdOrbit) this.orbitAngle += (dt * this.speed * Math.PI * 2) / ORBIT_TURN
     if (!this.reducedMotion) {
-      const turn = 0.05 * Math.sin(this.time * 0.22) + this.look * 0.07
+      const turn = 0.05 * Math.sin(this.time * 0.22) + this.look * 0.1
       this.world.rotation.y += (turn - this.world.rotation.y) * Math.min(1, dt * 3)
+      this.hole.rotation.y = this.world.rotation.y
     }
   }
 
   draw() {
     if (!this.content || !this.w) return
-    const { time: t, grow } = this
+    const { time: t, grow, fade } = this
     this.shared.uTime.value = t
     this.shared.uGrow.value = grow
+    this.shared.uFade.value = fade
     const full = clamp01((grow - 0.75) / 0.3)
-    this.halo.material.opacity = 0.2 * full
-    this.sparkFade.value = full
-    this.world.updateMatrixWorld()
+    this.halo.material.opacity = (0.2 + 0.1 * pulseAtTips(t)) * full * fade
+    this.sparkFade.value = full * fade
+    this.scene.updateMatrixWorld()
     this.hits = []
     this.drawSpot()
     this.drawLights(t, grow)
@@ -435,7 +471,7 @@ export class WorldTree {
     const on = focus?.group === group && (focus.index === null || focus.index === index)
     const lit = (sprite.userData.lit ?? 0) + ((on ? 1 : 0) - (sprite.userData.lit ?? 0)) * this.ease
     sprite.userData.lit = lit
-    if (on && focus.index === index) this.spot.position.copy(sprite.position)
+    if (on && focus.index === index) this.world.worldToLocal(sprite.getWorldPosition(this.spot.position))
     return lit
   }
 
@@ -457,42 +493,56 @@ export class WorldTree {
 
   /** The certificates' stars and the skills' lights: lit once their twig or root has grown. */
   drawLights(t, grow) {
-    const stars = smooth(clamp01((grow - 0.9) / 0.16))
+    const stars = smooth(clamp01((grow - 0.9) / 0.16)) * this.fade
+    const pulse = pulseAtTips(t)
     this.stars.forEach((star, i) => {
       const glow = this.starGlows[i]
-      const size = stars * (1 + 0.8 * this.lit(star, 'certs', i))
+      // Carried by the wind with the twig it sits on.
+      wind(star.position.copy(star.userData.rest), 1, t, this.gust)
+      glow.position.copy(star.position)
+      const size = stars * (1 + 0.5 * pulse + 0.8 * this.lit(star, 'certs', i))
       star.scale.setScalar(star.userData.size * size * (0.88 + 0.12 * Math.sin(t * 1.8 + star.userData.phase)))
       glow.scale.setScalar(glow.userData.size * stars)
       this.addHit(star, 'certs', i, 20)
     })
-    const roots = smooth(clamp01((grow - 0.85) / 0.2))
+    const roots = smooth(clamp01((grow - 0.85) / 0.2)) * this.fade
     this.roots.forEach((light, i) => {
       const core = this.rootCores[i]
-      const size = roots * (1 + 0.6 * this.lit(light, 'skills', i))
+      wind(light.position.copy(light.userData.rest), 1, t, this.gust)
+      core.position.copy(light.position)
+      const size = roots * (1 + 0.6 * pulse + 0.6 * this.lit(light, 'skills', i))
       light.scale.setScalar(light.userData.size * size * (0.85 + 0.15 * Math.sin(t * 1.5 + light.userData.phase)))
       core.scale.setScalar(core.userData.size * size)
       this.addHit(light, 'skills', i, 16)
     })
   }
 
-  /** The wormhole opens once the stray branch reaches it. */
+  /** The wormhole opens as the crown fills out. */
   drawWormhole(t, grow) {
     const open = smooth(clamp01((grow - 0.6) / 0.5))
     this.holeUniforms.uOpen.value = open
+    const glow = this.focus?.group === 'projects' ? 1.7 : 1
+    this.holeUniforms.uGlow.value += (glow - this.holeUniforms.uGlow.value) * this.ease
     this.projectLights.forEach((light, i) => {
       const a = 2.3 - t * 0.3 + (i / this.projectLights.length) * Math.PI * 2
-      const r = WORMHOLE.r * 0.8 * open
-      light.position.set(WORMHOLE.x + Math.cos(a) * r, WORMHOLE.y + Math.sin(a) * r, WORMHOLE.z + 0.07)
+      const r = WORMHOLE.r * 0.9 * open
+      light.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.07)
       light.scale.setScalar(light.userData.size * open * (1 + 0.6 * this.lit(light, 'projects', i)) * (0.9 + 0.1 * Math.sin(t * 2 + i)))
       this.addHit(light, 'projects', i, 18)
     })
-    this.addHit(this.hole, 'projects', -1, WORMHOLE.r * this.scale)
+    // The part of the disc that shows round the tree; see hitAt.
+    const p = this.projectWorld(this.hole.position)
+    const radius = WORMHOLE.r * this.scale * p.near
+    this.hits.push({ group: 'projects', index: -1, x: p.x, y: p.y, r: radius })
+    if (!this.flight) this.lensUniforms.uPixels.value = radius
+    /** Where this scene draws the stars itself, in pixels: solid out to `inner`, faded out by `outer`. */
+    this.lensCircle = { x: p.x, y: p.y, inner: radius * LENS_REACH[0], outer: radius * LENS_REACH[1], strength: open }
   }
 
   /** @param {number} show  0..1 as they arrive. */
   drawPlanets(show) {
     this.orbitLines?.forEach((line) => {
-      line.material.opacity = (this.focus?.group === 'stages' && this.focus.index === null ? 0.7 : 0.34) * show
+      line.material.opacity = (this.focus?.group === 'stages' && this.focus.index === null ? 0.7 : 0.34) * show * this.fade
     })
     this.planets.forEach((sprite, i) => {
       // In order round the tree, on the inner and outer ring by turns. The page
@@ -503,6 +553,7 @@ export class WorldTree {
       const { width, height } = sprite.userData
       const size = sprite.userData.size * (this.w < 640 ? 1.15 : 1) * smooth(clamp01(show * 1.6 - i * 0.08))
       sprite.scale.set(width * size, height * size, 1)
+      sprite.material.opacity = this.fade
       this.lit(sprite, 'stages', i)
 
       const p = this.project(sprite.position)
@@ -512,7 +563,7 @@ export class WorldTree {
       // Its name and the photo travel with it, and fade back when it goes behind the tree.
       const behind = Math.sin(a) < -0.1
       const hidden = behind && Math.abs(p.x - this.centerX) < this.scale * 0.4
-      const shown = show < 0.95 ? 0 : hidden ? 0.15 : behind ? 0.5 : 1
+      const shown = show < 0.95 ? 0 : hidden ? 0.15 : behind ? 0.75 : 1
       const name = this.overlay.names[i]
       if (name) {
         const x = Math.min(this.w - 44, Math.max(44, p.x))
@@ -533,11 +584,10 @@ export class WorldTree {
     const { labels } = this.overlay
     if (!labels.certs) return
     this.labelsPlaced = true
-    const { x, y } = WORMHOLE
     /** @type {Record<Group, [number, number, number]>} */
     const anchors = this.wide
-      ? { certs: [1.44, 2.14, 0], skills: [1.36, -0.68, 0], projects: [x + 0.1, y + 0.8, 0.2], stages: [-2.4, -0.3, 0.6] }
-      : { certs: [1.2, 2.42, 0], skills: [0.95, -0.9, 0], projects: [x - 0.1, y + 0.98, 0.2], stages: [-1.38, -0.62, 0.4] }
+      ? { certs: [1.44, 2.14, 0], skills: [1.36, -0.68, 0], projects: [1.95, 1.62, 0], stages: [-2.4, -0.3, 0.6] }
+      : { certs: [1.2, 2.5, 0], skills: [0.95, -0.9, 0], projects: [1.5, 2.04, 0], stages: [-1.38, -0.62, 0.4] }
     for (const [group, at] of Object.entries(anchors)) {
       const el = labels[group]
       if (!el) continue
@@ -551,15 +601,27 @@ export class WorldTree {
 
   /** Where a point of the tree's space is on screen, in pixels, and how near (1 = at the tree). @param {THREE.Vector3} position */
   project(position) {
-    const v = this.tmp.copy(position).applyMatrix4(this.world.matrixWorld)
+    return this.projectWorld(this.tmp2.copy(position).applyMatrix4(this.world.matrixWorld))
+  }
+
+  /** The same, for a point of the scene rather than the turning tree. @param {THREE.Vector3} position */
+  projectWorld(position) {
+    const v = this.tmp.copy(position)
     const near = this.distance / v.distanceTo(this.camera.position)
     v.project(this.camera)
     return { x: (v.x * 0.5 + 0.5) * this.w, y: (-v.y * 0.5 + 0.5) * this.h, near }
   }
 
   addHit(object, group, index, r) {
-    const { x, y } = this.project(object.position)
+    const { x, y } = this.projectWorld(object.getWorldPosition(this.tmp2))
     this.hits.push({ group, index, x, y, r })
+  }
+
+  /** Whether the crown or trunk covers a point, so a click there isn't meant for the wormhole behind. */
+  onTree(x, y) {
+    const crown = this.project(new THREE.Vector3(CROWN.x, CROWN.y, 0))
+    const inCrown = Math.hypot((x - crown.x) / (CROWN.rx * this.scale), (y - crown.y) / (CROWN.ry * this.scale)) < 0.94
+    return inCrown || (y > crown.y && Math.abs(x - crown.x) < 0.2 * this.scale)
   }
 
   /** What's under a point: the nearest thing, with small ones before the wormhole itself (index -1). @param {number} x @param {number} y */
@@ -569,7 +631,7 @@ export class WorldTree {
     for (const hit of this.hits) {
       const d = Math.hypot(hit.x - x, hit.y - y)
       const score = d + (hit.index < 0 ? 1000 : 0)
-      if (d <= hit.r && score < bestScore) {
+      if (d <= hit.r && score < bestScore && !(hit.index < 0 && this.onTree(x, y))) {
         best = hit
         bestScore = score
       }
@@ -584,7 +646,7 @@ export class WorldTree {
     const { stars, starGlows, roots, rootCores, projectLights, planets, orbitLines, tree } = this
     planets.forEach((planet) => planet.material.map.dispose())
     for (const sprite of [stars, starGlows, roots, rootCores, projectLights, planets].flat()) {
-      this.world.remove(sprite)
+      sprite.removeFromParent()
       sprite.material.dispose()
     }
     for (const part of [tree, ...(orbitLines ?? [])]) {
@@ -600,7 +662,7 @@ export class WorldTree {
     this.setRunning(false)
     this.disposed = true
     this.clearContent()
-    for (const part of [this.wall, this.disk, this.sparks]) {
+    for (const part of [this.lens, this.core, this.disk, this.sparks]) {
       part.geometry.dispose()
       part.material.dispose()
     }

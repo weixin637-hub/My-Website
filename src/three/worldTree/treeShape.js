@@ -6,7 +6,6 @@
  *
  *   branches   a wide crown; one branch tip per certificate carries a small star
  *   roots      one main root per skill, each ending in a light
- *   the stray  one branch that leaves the crown and is drawn into the wormhole
  *
  * Units: the trunk meets its roots at y = 0 and the crown tops out near y = 2.2.
  */
@@ -19,13 +18,18 @@
  * @property {Float32Array} ends    x, y, z of its upper end.
  * @property {Float32Array} radii   Its thickness at each end.
  * @property {Float32Array} births  When each end grows, from 0 (trunk) to 1 (tips).
- * @property {Float32Array} flows   1 for the branch being drawn into the wormhole, 0 for the rest.
  * @property {Vec3[]} stars         Where the certificates' stars sit.
  * @property {Vec3[]} rootTips      Where the skills' lights sit.
  */
 
-/** The wormhole: its centre, and the radius of its glowing disc. */
-export const WORMHOLE = { x: 1.43, y: 0.94, z: 0.18, r: 0.48 }
+/**
+ * The wormhole, far behind the tree. Its disc is wider than the crown, so the swirl
+ * shows all round it; set a little low, because things further back look higher up.
+ */
+export const WORMHOLE = { x: 0, y: 0.95, z: -2.3, r: 2.04 }
+
+/** The crown's outline as seen from the front: it hides the middle of the wormhole. */
+export const CROWN = { x: 0, y: 1.32, rx: 1.22, ry: 0.98 }
 
 /** Roots drawn even when there are fewer skills, so the tree always stands on something. */
 const MIN_ROOTS = 9
@@ -62,17 +66,6 @@ function bend(dir, angle, turn) {
   const s = Math.sin(angle)
   const part = (/** @type {number} */ i) => dir[i] * c + (u[i] * Math.cos(turn) + v[i] * Math.sin(turn)) * s
   return unit([part(0), part(1), part(2)])
-}
-
-/** The same line with its corners cut, so a few rounds turn bends into curves. @param {Vec3[]} points @returns {Vec3[]} */
-function roundCorners(points) {
-  const out = [points[0]]
-  for (let i = 1; i < points.length; i++) {
-    const step = /** @type {Vec3} */ (points[i].map((v, k) => v - points[i - 1][k]))
-    out.push(add(points[i - 1], step, 0.25), add(points[i - 1], step, 0.75))
-  }
-  out.push(points[points.length - 1])
-  return out
 }
 
 /**
@@ -114,15 +107,12 @@ export function growTree({ certs, skills, detail }) {
   }
 
   // ---- crown: each branch forks into two or three shorter, thinner ones
-  const nearWormhole = (/** @type {Vec3} */ p) => Math.hypot(p[0] - WORMHOLE.x, p[1] - WORMHOLE.y) < WORMHOLE.r * 1.42
-  /** The right side may grow closer, but keeps to the crown's round outline. */
-  const pastRightEdge = (/** @type {Vec3} */ p) =>
-    Math.hypot(p[0] - WORMHOLE.x, p[1] - WORMHOLE.y) < WORMHOLE.r * 1.12 || Math.hypot(p[0] / 1.2, (p[1] - 1.22) / 1.22) > 1
-  let outOfBounds = nearWormhole
+  /** Keeps the right side to the crown's round outline. */
+  const pastEdge = (/** @type {Vec3} */ p) => p[0] > 0.7 && Math.hypot(p[0] / 1.24, (p[1] - 1.22) / 1.22) > 1
   /** @param {Vec3} from @param {Vec3} dir @param {number} length @param {number} radius @param {number} forks @param {number} grown */
   const branch = (from, dir, length, radius, forks, grown) => {
     const to = add(from, dir, length)
-    if (outOfBounds(to)) return // leave the sky clear round the wormhole
+    if (pastEdge(to)) return
     const end = stick(from, to, radius, radius * 0.78, grown)
     if (forks <= 1) {
       tips.push({ p: to, d: end })
@@ -148,11 +138,9 @@ export function growTree({ certs, skills, detail }) {
     branch([x, y, z], [Math.cos(b) * Math.cos(c), Math.sin(c), Math.sin(b) * Math.cos(c)], length * 0.74, r * 0.6, detail, trunkAt[k])
   }
   limbs.forEach((limb, i) => growLimb(limb, i % 3 === 2 ? 4 : 5))
-  // More on the right, growing close up to the wormhole, where the crown would look
-  // thin. They draw their own random numbers, so the rest of the tree keeps its shape.
+  // More on the right. They draw their own random numbers, so the rest keeps its shape.
   const shared = rand
   rand = seeded(417)
-  outOfBounds = pastRightEdge
   const rightLimbs = [
     [28, 52, 0.46], [345, 44, 0.46], [10, 66, 0.48], [40, 28, 0.42], [355, 24, 0.44], [62, 58, 0.44],
   ]
@@ -179,31 +167,6 @@ export function growTree({ certs, skills, detail }) {
     }
     stars.push(best)
   }
-
-  // ---- the stray branch: out of the trunk, across, and drawn into the wormhole
-  const strayFrom = sticks.length
-  const W = WORMHOLE
-  const RIM = 0.56 // how far from the hole the pull takes hold
-  const ENTRY = Math.PI * 1.19 // the side it comes in from
-  const INWARD = 22
-  /** @type {Vec3[]} */
-  let stray = [[0.06, 0.66, 0.05], [0.28, 0.73, 0.18], [0.5, 0.71, 0.28], [0.72, 0.63, 0.33]]
-  for (let i = 0; i <= INWARD; i++) {
-    // From the rim to the hole, bending the same way as the wormhole turns.
-    const part = i / INWARD
-    const r = RIM * (1 - part) ** 1.15 + 0.004
-    const angle = ENTRY - part * 1.15
-    stray.push([W.x + Math.cos(angle) * r, W.y + Math.sin(angle) * r, W.z + 0.01 + 0.14 * (1 - part)])
-  }
-  for (let round = 0; round < 3; round++) stray = roundCorners(stray)
-  const joints = stray.length - 1
-  const thickness = (/** @type {number} */ i) => 0.002 + 0.086 * (1 - i / joints) ** 0.95
-  // It reaches the hole as the crown finishes.
-  const grownAt = (/** @type {number} */ i) => trunkAt[3] + (crownEnd - trunkAt[3]) * (i / joints)
-  for (let i = 0; i < joints; i++) {
-    sticks.push({ a: stray[i], b: stray[i + 1], r0: thickness(i), r1: thickness(i + 1), d0: grownAt(i), d1: grownAt(i + 1), root: false })
-  }
-  const strayTo = sticks.length
 
   // ---- roots: one per skill, fanned out below, long and short by turns
   const rootCount = Math.min(MAX_ROOTS, Math.max(MIN_ROOTS, skills))
@@ -256,7 +219,6 @@ export function growTree({ certs, skills, detail }) {
   const ends = new Float32Array(n * 3)
   const radii = new Float32Array(n * 2)
   const births = new Float32Array(n * 2)
-  const flows = new Float32Array(n).fill(1, strayFrom, strayTo)
   sticks.forEach((s, i) => {
     starts.set(s.a, i * 3)
     ends.set(s.b, i * 3)
@@ -264,5 +226,5 @@ export function growTree({ certs, skills, detail }) {
     const full = s.root ? rootEnd : crownEnd
     births.set([Math.min(0.995, s.d0 / full), Math.min(1, s.d1 / full)], i * 2)
   })
-  return { count: n, starts, ends, radii, births, flows, stars, rootTips }
+  return { count: n, starts, ends, radii, births, stars, rootTips }
 }

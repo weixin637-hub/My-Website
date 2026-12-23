@@ -30,8 +30,8 @@ const year = (month) => (month || '').slice(0, 4)
 
 /**
  * The world tree on the cover page: certificates are stars on its crown, skills are
- * lights on its roots, life stages are planets circling it, and one stray branch
- * holds the wormhole to the projects. The drawing is src/three/WorldTree.js; this
+ * lights on its roots, life stages are planets circling it, and the wormhole
+ * behind it leads to the projects. The drawing is src/three/WorldTree.js; this
  * adds the words and the links.
  *
  * The four counted labels are ordinary links, so it all works with a keyboard, with
@@ -39,8 +39,11 @@ const year = (month) => (month || '').slice(0, 4)
  *
  * @param {object} props
  * @param {import('../../types').SiteContent} props.data
+ * @param {import('react').MutableRefObject<(() => object | null) | null>} props.bentSpaceRef
+ *        Receives a function giving the circle of the window where the wormhole bends
+ *        the stars, so the page's plain stars can leave it empty.
  */
-export default function WorldTreeMap({ data }) {
+export default function WorldTreeMap({ data, bentSpaceRef }) {
   const { profile, stages, certs, projects, skills } = data
   const navigate = useNavigate()
   const boxRef = useRef(/** @type {HTMLDivElement | null} */ (null))
@@ -82,6 +85,12 @@ export default function WorldTreeMap({ data }) {
         scene.overlay = overlayRef.current
         scene.setContent(contentRef.current)
         sceneRef.current = scene
+        bentSpaceRef.current = () => {
+          const circle = scene.lensCircle
+          if (!circle) return null
+          const { left, top } = box.getBoundingClientRect()
+          return { ...circle, x: circle.x + left, y: circle.y + top }
+        }
         // Have the pages ready, so a click opens them straight away.
         for (const { load } of Object.values(PLACES)) load().catch(() => {})
         // It runs only while it's on screen and the tab is visible.
@@ -113,6 +122,7 @@ export default function WorldTreeMap({ data }) {
           document.removeEventListener('visibilitychange', update)
           scene.dispose()
           sceneRef.current = null
+          bentSpaceRef.current = null
         }
       })
       .catch((err) => {
@@ -125,7 +135,7 @@ export default function WorldTreeMap({ data }) {
       clearTimeout(retry)
       stop()
     }
-  }, [webgl, attempt])
+  }, [webgl, attempt, bentSpaceRef])
 
   useEffect(() => {
     if (sceneRef.current && sceneRef.current.content !== content) sceneRef.current.setContent(content)
@@ -170,7 +180,7 @@ export default function WorldTreeMap({ data }) {
     const key = hit ? `${hit.group}${hit.index}` : ''
     if (key === (tip?.key ?? '')) return
     const words = hit && (content[hit.group][hit.index] ?? { name: 'Wormhole to my projects', note: '' })
-    setTip(hit ? { key, group: hit.group, index: hit.index, x: hit.x, y: hit.y - Math.min(hit.r, 30), ...words } : null)
+    setTip(hit ? { key, group: hit.group, index: hit.index, ...(hit.index < 0 ? { x: e.clientX - r.left, y: e.clientY - r.top - 14 } : { x: hit.x, y: hit.y - Math.min(hit.r, 30) }), ...words } : null)
   }
   const onPointerGone = () => {
     light(null)

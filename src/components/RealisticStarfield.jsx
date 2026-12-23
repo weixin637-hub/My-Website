@@ -32,8 +32,13 @@ function paintStar(ctx, { kind, r, opacity, tint }, x, y) {
  * The realistic stars of the UI boxes and the owner login page, behind a flat
  * page (the Roadmap's Timeline, and the List view of Projects and Skills).
  * Their 3D views draw the same stars with src/three/realisticStars.js.
+ *
+ * @param {object} props
+ * @param {import('react').MutableRefObject<(() => { x: number, y: number, inner: number, outer: number, strength: number } | null) | null>} [props.clearing]
+ *        A circle of the window to leave empty, where something else draws the stars
+ *        (the cover page's bent space). Asked for on every frame.
  */
-export default function RealisticStarfield() {
+export default function RealisticStarfield({ clearing }) {
   const ref = useRef(/** @type {HTMLCanvasElement | null} */ (null))
 
   useEffect(() => {
@@ -69,6 +74,18 @@ export default function RealisticStarfield() {
         const y = ((((s.y + 20 - t * (2 + s.rand * 2)) % span) + span) % span) - 20
         paintStar(ctx, { ...s, opacity: s.opacity * twinkle }, s.x, y)
       }
+      const gap = clearing?.current?.()
+      if (!gap || gap.strength <= 0) return
+      const hole = ctx.createRadialGradient(gap.x, gap.y, gap.inner, gap.x, gap.y, gap.outer)
+      hole.addColorStop(0, '#000')
+      hole.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.globalAlpha = gap.strength
+      ctx.globalCompositeOperation = 'destination-out'
+      ctx.fillStyle = hole
+      ctx.beginPath()
+      ctx.arc(gap.x, gap.y, gap.outer, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalCompositeOperation = 'source-over'
     }
 
     const resize = () => {
@@ -97,12 +114,13 @@ export default function RealisticStarfield() {
 
     resize()
     window.addEventListener('resize', resize)
-    if (!still) raf = requestAnimationFrame(loop)
+    // With a clearing the stars are redrawn even when still, as it moves with the page.
+    if (!still || clearing) raf = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
     }
-  }, [])
+  }, [clearing])
 
   return <canvas ref={ref} className="pointer-events-none fixed inset-0 -z-10 h-full w-full" aria-hidden="true" />
 }
